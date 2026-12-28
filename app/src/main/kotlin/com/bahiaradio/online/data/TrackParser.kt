@@ -8,7 +8,7 @@ object TrackParser {
     )
 
     private val parentheticalNoiseRegex = Regex(
-        pattern = "\\s*[(\\[](official\\s*(music\\s*)?video|video\\s*(clip\\s*)?oficial[^)\\]]*|audio\\s*oficial|lyric\\s*video|lyrics|letra|hd(\\s*alta\\s*definici[oó]n)?|4k|hq|live|en\\s*vivo|tema\\s*original[^)\\]]*)[)\\]]",
+        pattern = "\\s*[(\\[](official\\s*(music\\s*)?video|video\\s*(clip\\s*)?oficial[^)\\]]*|audio\\s*oficial|lyric\\s*video|lyrics|letra(\\s+oficial)?|hd(\\s*alta\\s*definici[oó]n)?|4k|hq|live|en\\s*vivo|tema\\s*original[^)\\]]*)[)\\]]",
         option = RegexOption.IGNORE_CASE,
     )
 
@@ -71,7 +71,9 @@ object TrackParser {
         val (rawArtist, rawTitle) = when {
             dashSegments.size >= 3 -> {
                 var remaining = dashSegments
-                while (remaining.size >= 3 && looksLikeChannelPrefix(remaining.first())) {
+                while (remaining.size >= 3 &&
+                    (remaining[0].equals(remaining[1], ignoreCase = true) || looksLikeChannelPrefix(remaining.first()))
+                ) {
                     remaining = remaining.drop(1)
                 }
                 if (remaining.size >= 2) {

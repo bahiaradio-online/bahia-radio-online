@@ -1,15 +1,15 @@
 package com.bahiaradio.online.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-private val BahiaDarkColorScheme = darkColorScheme(
+private val BahiaLightColorScheme = lightColorScheme(
     primary = BahiaAccentBlue,
-    onPrimary = BahiaTextPrimary,
+    onPrimary = BahiaSurface,
     secondary = BahiaTealGlow,
-    onSecondary = BahiaTextPrimary,
-    background = BahiaObsidian,
+    onSecondary = BahiaSurface,
+    background = BahiaBackground,
     onBackground = BahiaTextPrimary,
     surface = BahiaSurface,
     onSurface = BahiaTextPrimary,
@@ -24,7 +24,7 @@ fun BahiaRadioTheme(
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = BahiaDarkColorScheme,
+        colorScheme = BahiaLightColorScheme,
         typography = BahiaTypography,
         content = content,
     )

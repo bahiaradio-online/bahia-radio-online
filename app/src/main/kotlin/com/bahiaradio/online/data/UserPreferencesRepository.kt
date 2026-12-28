@@ -45,7 +45,7 @@ class UserPreferencesRepository(private val context: Context) {
             .getOrDefault(AudioProfile.NORMAL)
 
         UserPreferences(
-            liquidGlassEnabled = prefs[Keys.LIQUID_GLASS_ENABLED] ?: true,
+            playerEffectsEnabled = prefs[Keys.LIQUID_GLASS_ENABLED] ?: true,
             autoPlayOnStart = prefs[Keys.AUTO_PLAY_ON_START] ?: false,
             liveDjAlertsEnabled = prefs[Keys.LIVE_DJ_ALERTS_ENABLED] ?: true,
             streamPreference = streamPref,
@@ -84,7 +84,7 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setLiquidGlassEnabled(enabled: Boolean) {
+    suspend fun setPlayerEffectsEnabled(enabled: Boolean) {
         context.radioPreferencesDataStore.edit { prefs ->
             prefs[Keys.LIQUID_GLASS_ENABLED] = enabled
         }

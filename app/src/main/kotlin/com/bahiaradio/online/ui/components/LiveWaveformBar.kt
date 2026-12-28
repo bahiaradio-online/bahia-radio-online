@@ -30,19 +30,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
-import com.bahiaradio.online.ui.theme.BahiaTextPrimary
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
-private val WaveformProfile = floatArrayOf(
-    0.18f, 0.30f, 0.22f, 0.48f, 0.36f, 0.65f, 0.42f, 0.84f, 0.52f, 0.94f,
-    0.70f, 0.56f, 0.88f, 0.62f, 0.40f, 0.78f, 0.96f, 0.68f, 0.46f, 0.82f,
-    0.58f, 0.34f, 0.72f, 0.90f, 0.64f, 0.44f, 0.76f, 0.86f, 0.54f, 0.38f,
-    0.66f, 0.92f, 0.60f, 0.42f, 0.74f, 0.50f, 0.32f, 0.62f, 0.46f, 0.28f,
-    0.54f, 0.36f, 0.24f, 0.40f, 0.26f, 0.18f,
-)
+private val WaveformProfile = FloatArray(80) { i ->
+    val envelope = sin(Math.PI * i / 79).toFloat()
+    val ripple = sin(i * 0.27f)
+    val peak = sin(i * 2.21f)
+    0.1f + kotlin.math.sqrt(envelope.coerceAtLeast(0f)) *
+        (0.14f + 0.38f * ripple * ripple + 0.36f * peak * peak * peak * peak)
+}
 
 /**
  * Editorial waveform progress indicator synced to `/sonando` elapsed/duration seconds.
@@ -114,7 +112,7 @@ fun LiveWaveformBar(
         ) {
             val count = WaveformProfile.size
             val slotWidth = size.width / count
-            val barWidth = (slotWidth * 0.46f).coerceIn(2.2.dp.toPx(), 4.dp.toPx())
+            val barWidth = (slotWidth * 0.6f).coerceAtMost(3.dp.toPx())
             val maxBarHeight = size.height
             val centerY = size.height / 2f
             val corner = CornerRadius(barWidth / 2f, barWidth / 2f)
@@ -126,18 +124,17 @@ fun LiveWaveformBar(
                     val wave = 0.16f * sin(pulsePhase + i * 0.52f)
                     (baseAmp + wave).coerceIn(0.14f, 1f)
                 } else {
-                    baseAmp * 0.72f
+                    baseAmp
                 }
 
                 val barHeight = (maxBarHeight * animatedAmp).coerceAtLeast(4.dp.toPx())
                 val x = i * slotWidth + (slotWidth - barWidth) / 2f
                 val top = centerY - barHeight / 2f
 
-                val distanceToPlayhead = abs(fraction - progress)
                 val barColor = when {
-                    distanceToPlayhead < 0.035f -> accentColor
-                    fraction <= progress -> BahiaTextPrimary.copy(alpha = 0.92f)
-                    else -> Color.White.copy(alpha = 0.22f)
+                    durationSeconds <= 0 -> accentColor.copy(alpha = (1.6f - 1.6f * fraction).coerceIn(0.24f, 1f))
+                    fraction <= progress -> accentColor
+                    else -> accentColor.copy(alpha = 0.23f)
                 }
 
                 drawRoundRect(
@@ -149,6 +146,7 @@ fun LiveWaveformBar(
             }
         }
 
+        if (durationSeconds <= 0) return@Column
         Spacer(modifier = Modifier.height(8.dp))
 
         Row(
@@ -156,12 +154,12 @@ fun LiveWaveformBar(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = if (durationSeconds > 0) formatTime(elapsedSeconds) else "EN DIRECTO",
+                text = formatTime(elapsedSeconds),
                 style = MaterialTheme.typography.labelMedium,
                 color = BahiaTextMuted,
             )
             Text(
-                text = if (durationSeconds > 0) formatTime(durationSeconds) else "24/7",
+                text = formatTime(durationSeconds),
                 style = MaterialTheme.typography.labelMedium,
                 color = BahiaTextMuted,
             )

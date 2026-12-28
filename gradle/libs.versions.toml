@@ -1,5 +1,5 @@
 [versions]
-androidGradlePlugin = "9.1.0"
+androidGradlePlugin = "9.2.1"
 androidxCore = "1.18.0"
 androidxLifecycle = "2.10.0"
 androidxActivity = "1.13.0"
@@ -12,7 +12,6 @@ coroutines = "1.10.2"
 junit = "4.13.2"
 kotlin = "2.3.20"
 media3 = "1.6.1"
-backdrop = "2.0.1"
 coil = "2.7.0"
 palette = "1.0.0"
 datastore = "1.1.4"
@@ -41,7 +40,6 @@ androidx-media3-session = { module = "androidx.media3:media3-session", version.r
 androidx-media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
 
 # Kyant0 AndroidLiquidGlass (Backdrop)
-kyant-backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
 
 # Image loading, Palette, Preferences, Network & JSON
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }

@@ -167,7 +167,7 @@ data class FavoriteSong(
 }
 
 data class UserPreferences(
-    val liquidGlassEnabled: Boolean = true,
+    val playerEffectsEnabled: Boolean = true,
     val autoPlayOnStart: Boolean = false,
     val liveDjAlertsEnabled: Boolean = true,
     val streamPreference: StreamPreference = StreamPreference.AUTO,

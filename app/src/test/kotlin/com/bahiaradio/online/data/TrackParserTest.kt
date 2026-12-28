@@ -8,6 +8,13 @@ import org.junit.Test
 class TrackParserTest {
 
     @Test
+    fun removesRepeatedArtistAndLyricsLabelFromStationFeed() {
+        val parsed = TrackParser.parse("Adolescent's Orquesta - Adolescent's Orquesta - Se Acabó el Amor (Letra Oficial)")
+        assertEquals("Adolescent's Orquesta", parsed?.artist)
+        assertEquals("Se Acabó el Amor", parsed?.title)
+    }
+
+    @Test
     fun parsesStandardArtistAndTitle() {
         val parsed = TrackParser.parse("Amaia Montero - Quiero Ser")
         assertNotNull(parsed)

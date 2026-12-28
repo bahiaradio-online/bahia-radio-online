@@ -2,17 +2,17 @@ package com.bahiaradio.online.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val BahiaObsidian = Color(0xFF070A10)
-val BahiaSurface = Color(0xFF101520)
-val BahiaSurfaceElevated = Color(0xFF182030)
-val BahiaAccentBlue = Color(0xFF2B82FF)
+val BahiaBackground = Color(0xFFF8F9FD)
+val BahiaSurface = Color(0xFFFFFFFF)
+val BahiaSurfaceElevated = Color(0xFFEBEFFF)
+val BahiaAccentBlue = Color(0xFF3856ED)
 val BahiaDeepOcean = Color(0xFF0D2E66)
-val BahiaTealGlow = Color(0xFF14597A)
-val BahiaLiveRed = Color(0xFFFF3B4E)
-val BahiaTextPrimary = Color(0xFFF5F7FB)
-val BahiaTextSecondary = Color(0xFFA7B3C7)
-val BahiaTextMuted = Color(0xFF6F7C92)
-val BahiaDivider = Color(0x1FFFFFFF)
+val BahiaTealGlow = Color(0xFF424E90)
+val BahiaLiveRed = Color(0xFFD02246)
+val BahiaTextPrimary = Color(0xFF11172C)
+val BahiaTextSecondary = Color(0xFF59637C)
+val BahiaTextMuted = Color(0xFF626B83)
+val BahiaDivider = Color(0xFFE3E6F0)
 
 data class DynamicBackdropColors(
     val primaryGlow: Color = BahiaDeepOcean,

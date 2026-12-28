@@ -45,20 +45,16 @@ import com.bahiaradio.online.BuildConfig
 import com.bahiaradio.online.R
 import com.bahiaradio.online.data.StationConfig
 import com.bahiaradio.online.ui.theme.BahiaAccentBlue
-import com.bahiaradio.online.ui.theme.BahiaDeepOcean
 import com.bahiaradio.online.ui.theme.BahiaDivider
 import com.bahiaradio.online.ui.theme.BahiaSurface
 import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
 import com.bahiaradio.online.ui.theme.BahiaTextPrimary
 import com.bahiaradio.online.ui.theme.BahiaTextSecondary
-import com.kyant.backdrop.Backdrop
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutBottomSheet(
-    liquidGlassEnabled: Boolean,
-    backdrop: Backdrop,
     onOpenUrl: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -103,7 +99,7 @@ fun AboutBottomSheet(
                         .clip(RoundedCornerShape(22.dp))
                         .background(
                             Brush.linearGradient(
-                                colors = listOf(Color(0xFF152238), BahiaDeepOcean),
+                                colors = listOf(Color(0xFFE5EAFF), Color(0xFFD4DBFF)),
                             ),
                         )
                         .border(
@@ -170,8 +166,6 @@ fun AboutBottomSheet(
                     label = "Reproductor web y enlace en vivo",
                     contentDescription = "Abrir reproductor web en vivo de Bahía Radio Online en GitHub Pages",
                     tint = BahiaAccentBlue,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = liquidGlassEnabled,
                     onClick = { onOpenUrl(StationConfig.SMART_LINK_BASE_URL) },
                 )
 
@@ -180,9 +174,15 @@ fun AboutBottomSheet(
                     label = "Página oficial de la emisora",
                     contentDescription = "Abrir página pública de Bahía Radio Online en el navegador",
                     tint = Color.Unspecified,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = liquidGlassEnabled,
                     onClick = { onOpenUrl(StationConfig.PUBLIC_PAGE_URL) },
+                )
+
+                AboutLinkButton(
+                    icon = Icons.Rounded.Public,
+                    label = "Facebook",
+                    contentDescription = "Abrir Facebook de Bahía Radio Online",
+                    tint = Color.Unspecified,
+                    onClick = { onOpenUrl(StationConfig.FACEBOOK_URL) },
                 )
 
                 AboutLinkButton(
@@ -190,8 +190,6 @@ fun AboutBottomSheet(
                     label = "Versiones y descargas (GitHub)",
                     contentDescription = "Ver las últimas versiones y notas de lanzamiento en GitHub",
                     tint = Color.Unspecified,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = liquidGlassEnabled,
                     onClick = { onOpenUrl(StationConfig.GITHUB_RELEASES_URL) },
                 )
 
@@ -200,8 +198,6 @@ fun AboutBottomSheet(
                     label = "Repositorio en GitHub",
                     contentDescription = "Abrir repositorio oficial de Bahía Radio Online en GitHub",
                     tint = Color.Unspecified,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = liquidGlassEnabled,
                     onClick = { onOpenUrl(StationConfig.GITHUB_REPO_URL) },
                 )
             }
@@ -227,14 +223,10 @@ private fun AboutLinkButton(
     label: String,
     contentDescription: String,
     tint: Color,
-    backdrop: Backdrop,
-    liquidGlassEnabled: Boolean,
     onClick: () -> Unit,
 ) {
-    LiquidGlassPillButton(
+    StudioButton(
         onClick = onClick,
-        backdrop = backdrop,
-        liquidGlassEnabled = liquidGlassEnabled,
         tint = tint,
         modifier = Modifier.fillMaxWidth(),
         contentDescription = contentDescription,

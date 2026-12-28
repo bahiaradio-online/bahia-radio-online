@@ -1,6 +1,6 @@
 # Bahía Radio Online — Siempre contigo
 
-Aplicación oficial nativa para Android de **Bahía Radio Online** (*Siempre contigo*), desarrollada en **Kotlin**, **Jetpack Compose**, **Media3 (`ExoPlayer` + `MediaLibraryService`)** y efectos **Liquid Glass (`io.github.kyant0:backdrop`)**.
+Aplicación oficial nativa para Android de **Bahía Radio Online** (*Siempre contigo*), desarrollada en **Kotlin**, **Jetpack Compose** y **Media3 (`ExoPlayer` + `MediaLibraryService`)**.
 
 - 🌐 **Enlace en vivo / Reproductor web (abre la app si está instalada):** [bahiaradio-online.github.io/envivo](https://bahiaradio-online.github.io/envivo)
 - 📱 **Última versión Android (APK firmado):** [GitHub Releases](https://github.com/bahiaradio-online/bahia-radio-online/releases/latest)
@@ -26,6 +26,8 @@ Aplicación oficial nativa para Android de **Bahía Radio Online** (*Siempre con
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
 ```
+
+La compilación de prueba se instala como **Bahía Preview** (`com.bahiaradio.online.preview`) y puede convivir con la versión oficial.
 
 Para compilar una versión Release firmada localmente, coloca tu archivo en `keystore/bahia-radio-release.jks` y define las variables `BAHIA_KS_PASS`, `BAHIA_KEY_PASS` y `BAHIA_KEY_ALIAS` (o crea `keystore/keystore.properties`, excluido en `.gitignore`):
 

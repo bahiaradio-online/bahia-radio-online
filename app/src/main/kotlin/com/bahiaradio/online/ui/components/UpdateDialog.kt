@@ -45,14 +45,11 @@ import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
 import com.bahiaradio.online.ui.theme.BahiaTextPrimary
 import com.bahiaradio.online.ui.theme.BahiaTextSecondary
-import com.kyant.backdrop.Backdrop
 import java.util.Locale
 
 @Composable
 fun UpdateAvailableDialog(
     updateState: AppUpdateUiState,
-    liquidGlassEnabled: Boolean,
-    backdrop: Backdrop,
     onDownloadAndInstall: () -> Unit,
     onInstallDownloaded: () -> Unit,
     onDismiss: () -> Unit,
@@ -209,10 +206,8 @@ fun UpdateAvailableDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (updateState.downloadedApkFile != null) {
-                    LiquidGlassPillButton(
+                    StudioButton(
                         onClick = onInstallDownloaded,
-                        backdrop = backdrop,
-                        liquidGlassEnabled = liquidGlassEnabled,
                         tint = BahiaAccentBlue,
                         modifier = Modifier.fillMaxWidth(),
                         contentDescription = "Instalar actualización descargada ahora",
@@ -230,12 +225,10 @@ fun UpdateAvailableDialog(
                         )
                     }
                 } else {
-                    LiquidGlassPillButton(
+                    StudioButton(
                         onClick = {
                             if (!updateState.isDownloading) onDownloadAndInstall()
                         },
-                        backdrop = backdrop,
-                        liquidGlassEnabled = liquidGlassEnabled,
                         tint = BahiaAccentBlue,
                         modifier = Modifier.fillMaxWidth(),
                         contentDescription = "Descargar e instalar versión ${update.versionTag}",

@@ -60,14 +60,11 @@ import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
 import com.bahiaradio.online.ui.theme.BahiaTextPrimary
 import com.bahiaradio.online.ui.theme.BahiaTextSecondary
-import com.kyant.backdrop.Backdrop
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SongRequestBottomSheet(
     state: SongRequestUiState,
-    liquidGlassEnabled: Boolean,
-    backdrop: Backdrop,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onRequestTrack: (RequestableTrack) -> Unit,
@@ -113,10 +110,8 @@ fun SongRequestBottomSheet(
                     )
                 }
 
-                LiquidGlassIconButton(
+                StudioIconButton(
                     onClick = onDismiss,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = liquidGlassEnabled,
                     size = 40.dp,
                     contentDescription = "Cerrar pedidos de canciones",
                 ) {
@@ -129,7 +124,6 @@ fun SongRequestBottomSheet(
                 }
             }
 
-            // Search bar + Liquid Glass Search button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -172,7 +166,7 @@ fun SongRequestBottomSheet(
                         focusedContainerColor = BahiaSurfaceElevated,
                         unfocusedContainerColor = BahiaSurfaceElevated,
                         focusedBorderColor = BahiaAccentBlue,
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.12f),
+                        unfocusedBorderColor = BahiaTextMuted.copy(alpha = 0.35f),
                         cursorColor = BahiaAccentBlue,
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -184,13 +178,11 @@ fun SongRequestBottomSheet(
                     ),
                 )
 
-                LiquidGlassIconButton(
+                StudioIconButton(
                     onClick = {
                         keyboardController?.hide()
                         onSearch()
                     },
-                    backdrop = backdrop,
-                    liquidGlassEnabled = liquidGlassEnabled,
                     size = 50.dp,
                     tint = BahiaAccentBlue,
                     contentDescription = "Buscar canciones en la emisora",
@@ -231,7 +223,7 @@ fun SongRequestBottomSheet(
                     Icon(
                         imageVector = if (state.feedbackIsError) Icons.Rounded.MusicNote else Icons.Rounded.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = accent,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
@@ -303,8 +295,6 @@ fun SongRequestBottomSheet(
                             track = track,
                             isSubmitting = isSubmitting,
                             isRequested = isRequested,
-                            liquidGlassEnabled = liquidGlassEnabled,
-                            backdrop = backdrop,
                             onRequest = { onRequestTrack(track) },
                         )
                         HorizontalDivider(color = BahiaDivider)
@@ -320,8 +310,6 @@ private fun RequestableTrackRow(
     track: RequestableTrack,
     isSubmitting: Boolean,
     isRequested: Boolean,
-    liquidGlassEnabled: Boolean,
-    backdrop: Backdrop,
     onRequest: () -> Unit,
 ) {
     Row(
@@ -355,14 +343,12 @@ private fun RequestableTrackRow(
             )
         }
 
-        LiquidGlassPillButton(
+        StudioButton(
             onClick = {
                 if (!isSubmitting && !isRequested) {
                     onRequest()
                 }
             },
-            backdrop = backdrop,
-            liquidGlassEnabled = liquidGlassEnabled,
             tint = if (isRequested) Color(0xFF1A7F4B) else BahiaAccentBlue,
             horizontalPadding = 14.dp,
             minHeight = 40.dp,

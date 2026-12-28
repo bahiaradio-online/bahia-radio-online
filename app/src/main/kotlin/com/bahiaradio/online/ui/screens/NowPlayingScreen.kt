@@ -1,109 +1,52 @@
 package com.bahiaradio.online.ui.screens
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.RecordVoiceOver
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
+import coil.compose.AsyncImage
 import com.bahiaradio.online.R
 import com.bahiaradio.online.data.StationConfig
 import com.bahiaradio.online.ui.RadioUiState
-import com.bahiaradio.online.ui.components.LiquidGlassIconButton
-import com.bahiaradio.online.ui.components.LiquidGlassPlayButton
 import com.bahiaradio.online.ui.components.LiveWaveformBar
-import com.bahiaradio.online.ui.theme.BahiaAccentBlue
-import com.bahiaradio.online.ui.theme.BahiaDeepOcean
-import com.bahiaradio.online.ui.theme.BahiaDivider
-import com.bahiaradio.online.ui.theme.BahiaLiveRed
-import com.bahiaradio.online.ui.theme.BahiaTextMuted
-import com.bahiaradio.online.ui.theme.BahiaTextPrimary
-import com.bahiaradio.online.ui.theme.BahiaTextSecondary
-import com.kyant.backdrop.Backdrop
+import com.bahiaradio.online.ui.components.PlayControl
+import com.bahiaradio.online.ui.components.StationActions
+import com.bahiaradio.online.ui.theme.*
 
 @Composable
 fun NowPlayingScreen(
     uiState: RadioUiState,
-    backdrop: Backdrop,
     onTogglePlayPause: () -> Unit,
     onToggleFavorite: () -> Unit,
     onOpenSleepTimer: () -> Unit,
@@ -111,718 +54,190 @@ fun NowPlayingScreen(
     onAnnounceWhatIsPlaying: () -> Unit,
     onShare: () -> Unit,
     onRequestSong: () -> Unit,
+    onOpenUrl: (String) -> Unit,
     onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val liquidGlass = uiState.preferences.liquidGlassEnabled
-    val currentTrack = uiState.metadata.currentTrack
-    val nextTrack = uiState.metadata.nextTrack
-    val displayTitle = currentTrack?.title ?: StationConfig.STATION_NAME
-    val displayArtist = when {
-        currentTrack != null && currentTrack.artist.isNotBlank() -> currentTrack.artist
-        else -> StationConfig.STATION_SLOGAN
-    }
-    val liveDjName = uiState.metadata.djName.trim()
+    val metadata = uiState.metadata
     val view = LocalView.current
-
-    // F6: Trigger polite system announcement whenever user taps "¿Qué suena?"
     LaunchedEffect(uiState.announcementSeq) {
-        val msg = uiState.whatIsPlayingAnnouncement
-        if (uiState.announcementSeq > 0 && !msg.isNullOrBlank()) {
+        val message = uiState.whatIsPlayingAnnouncement
+        if (uiState.announcementSeq > 0 && !message.isNullOrBlank()) {
             @Suppress("DEPRECATION")
-            view.announceForAccessibility(msg)
+            view.announceForAccessibility(message)
         }
     }
 
-    val statusText = when {
-        uiState.statusNotice != null -> uiState.statusNotice
-        uiState.isBuffering -> "Conectando señal en vivo…"
-        liveDjName.isNotBlank() -> "EN CABINA • ${liveDjName.uppercase()}"
-        uiState.metadata.isOnline -> "EN EL AIRE"
-        else -> "FUERA DEL AIRE"
-    }
-
-    val nowPlayingDescription = buildString {
-        append(if (uiState.metadata.isOnline) "En el aire. " else "Fuera del aire. ")
-        if (liveDjName.isNotBlank()) {
-            append("Locutor en cabina en vivo: ")
-            append(liveDjName)
-            append(". ")
-        }
-        if (uiState.isBuffering) {
-            append("Conectando transmisión en vivo. ")
-        } else if (uiState.isPlaying) {
-            append("Reproduciendo. ")
-        } else {
-            append("En pausa. ")
-        }
-        append("Sonando ahora: ")
-        append(displayTitle)
-        if (displayArtist.isNotBlank() && displayArtist != displayTitle) {
-            append(", de ")
-            append(displayArtist)
-        }
-        if (uiState.statusNotice != null) {
-            append(". ")
-            append(uiState.statusNotice)
-        }
-    }
-
-    val scrollState = rememberScrollState()
-
-    // Smooth staggered launch entrance (disabled automatically when visual effects are OFF)
-    var hasEntered by rememberSaveable { mutableStateOf(!liquidGlass) }
-    LaunchedEffect(Unit) {
-        hasEntered = true
-    }
-
-    val headerAlpha by animateFloatAsState(
-        targetValue = if (hasEntered || !liquidGlass) 1f else 0f,
-        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
-        label = "headerAlpha",
-    )
-    val artworkProgress by animateFloatAsState(
-        targetValue = if (hasEntered || !liquidGlass) 1f else 0f,
-        animationSpec = tween(durationMillis = 480, delayMillis = 60, easing = FastOutSlowInEasing),
-        label = "artworkEntrance",
-    )
-    val controlsProgress by animateFloatAsState(
-        targetValue = if (hasEntered || !liquidGlass) 1f else 0f,
-        animationSpec = tween(durationMillis = 480, delayMillis = 130, easing = FastOutSlowInEasing),
-        label = "controlsEntrance",
-    )
-
-    // Apple Music-inspired alive artwork scale when playing vs paused
-    val playingArtworkScale by animateFloatAsState(
-        targetValue = if (!liquidGlass || uiState.isPlaying) 1f else 0.945f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessLow,
-        ),
-        label = "playingArtworkScale",
-    )
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 24.dp)
-            .padding(top = 12.dp, bottom = 112.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // Top minimal header bar (perfectly circular 40.dp Liquid Glass buttons with proper text weight)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    alpha = headerAlpha
-                    translationY = (1f - headerAlpha) * (-10.dp.toPx())
-                },
-            verticalAlignment = Alignment.CenterVertically,
+    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
+        val compact = maxHeight < 620.dp
+        val artSize = minOf(maxWidth * 0.64f, (maxHeight * 0.37f).coerceIn(152.dp, 348.dp))
+        val space = if (compact) 12.dp else 20.dp
+        Column(
+            Modifier.widthIn(max = 560.dp).fillMaxWidth()
+                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 12.dp)
-                    .semantics(mergeDescendants = true) {
-                        heading()
-                        contentDescription = "${StationConfig.STATION_NAME}, $statusText, señal ${uiState.activeStream.label}"
-                    },
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_bahia_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(26.dp),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        PulsingLiveDot(isLive = uiState.metadata.isOnline)
-                        Text(
-                            text = if (uiState.metadata.isOnline) "EN EL AIRE" else "SIN SEÑAL",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = BahiaTextPrimary,
-                            maxLines = 1,
-                        )
-                    }
-                    Text(
-                        text = "${StationConfig.STATION_NAME} • ${uiState.activeStream.label}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = BahiaTextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.ic_bahia_logo), null, Modifier.size(36.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Bahía Radio", fontFamily = BahiaFont, fontWeight = FontWeight.Bold,
+                    fontSize = 21.sp, letterSpacing = (-0.9).sp, color = BahiaTextPrimary,
+                    modifier = Modifier.weight(1f))
+                IconButton(onClick = onOpenSleepTimer) {
+                    Icon(Icons.Rounded.Bedtime, "Temporizador", tint = if (uiState.sleepTimer.isActive) BahiaAccentBlue else BahiaTextPrimary)
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Rounded.Tune, "Ajustes", tint = BahiaTextPrimary)
                 }
             }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // F6: On-demand "¿Qué suena?" quick summary button
-                LiquidGlassIconButton(
-                    onClick = onAnnounceWhatIsPlaying,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = liquidGlass,
-                    size = 40.dp,
-                    contentDescription = "Anunciar qué canción suena ahora",
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.RecordVoiceOver,
-                        contentDescription = null,
-                        tint = BahiaTextPrimary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
-                LiquidGlassIconButton(
-                    onClick = onShare,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = liquidGlass,
-                    size = 40.dp,
-                    contentDescription = "Compartir Bahía Radio Online",
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Share,
-                        contentDescription = null,
-                        tint = BahiaTextPrimary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
-                LiquidGlassIconButton(
-                    onClick = onOpenSettings,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = liquidGlass,
-                    size = 40.dp,
-                    contentDescription = "Abrir ajustes rápidos",
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Tune,
-                        contentDescription = null,
-                        tint = BahiaTextPrimary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-        }
-
-        // F6: Clean transient summary banner when user taps "¿Qué suena?"
-        AnimatedVisibility(
-            visible = !uiState.whatIsPlayingAnnouncement.isNullOrBlank(),
-            enter = fadeIn(tween(220)) + expandVertically(tween(220)),
-            exit = fadeOut(tween(180)) + shrinkVertically(tween(180)),
-        ) {
-            uiState.whatIsPlayingAnnouncement?.let { announcement ->
+            Spacer(Modifier.height(space))
+            RecordSleeve(uiState, artSize)
+            Spacer(Modifier.height(space))
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
-                    modifier = Modifier
-                        .padding(top = 12.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(BahiaAccentBlue.copy(alpha = 0.16f))
-                        .border(1.dp, BahiaAccentBlue.copy(alpha = 0.42f), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    Modifier.background(Color(0xFFFFE6E9), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.RecordVoiceOver,
-                        contentDescription = null,
-                        tint = BahiaAccentBlue,
-                        modifier = Modifier.size(18.dp),
-                    )
+                    Box(Modifier.size(7.dp).background(BahiaLiveRed, CircleShape))
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (metadata.isOnline) "En vivo" else "Sin señal",
+                        color = BahiaLiveRed, style = MaterialTheme.typography.labelMedium)
+                }
+                TextButton(onClick = onOpenSettings) {
+                    Icon(Icons.Rounded.SignalCellularAlt, null, Modifier.size(18.dp))
+                    Text(uiState.activeStream.label, color = BahiaTextSecondary)
+                    Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(18.dp))
+                }
+            }
+            if (metadata.djName.isNotBlank()) {
+                Text("En cabina · ${metadata.djName}", style = MaterialTheme.typography.labelLarge, color = BahiaAccentBlue)
+            }
+            Spacer(Modifier.height(6.dp))
+            AnimatedContent(metadata.currentTrack, label = "pista") { track ->
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = announcement,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BahiaTextPrimary,
+                        track?.title ?: StationConfig.STATION_NAME,
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontSize = if ((track?.title?.length ?: 0) > 22) 24.sp else 30.sp,
+                        letterSpacing = (-1).sp, textAlign = TextAlign.Center, color = BahiaTextPrimary,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        track?.artist?.ifBlank { null } ?: StationConfig.STATION_SLOGAN,
+                        style = MaterialTheme.typography.bodyLarge, fontSize = 18.sp,
+                        color = BahiaTextSecondary, textAlign = TextAlign.Center,
                     )
                 }
             }
-        }
-
-        // Prominent Live DJ Banner when a host is live in the booth (`locutor` non-empty)
-        AnimatedVisibility(
-            visible = liveDjName.isNotBlank(),
-            enter = fadeIn(tween(280)) + expandVertically(tween(280)),
-            exit = fadeOut(tween(200)) + shrinkVertically(tween(200)),
-        ) {
-            LiveDjBanner(
-                djName = liveDjName,
-                modifier = Modifier
-                    .padding(top = 14.dp)
-                    .fillMaxWidth(),
+            Spacer(Modifier.height(space))
+            LiveWaveformBar(
+                metadata.elapsedSeconds, metadata.durationSeconds, metadata.fetchedAtElapsedRealtimeMs,
+                uiState.isPlaying && uiState.preferences.playerEffectsEnabled, BahiaAccentBlue,
             )
-        }
-
-        Spacer(modifier = Modifier.height(if (liveDjName.isNotBlank()) 18.dp else 28.dp))
-
-        // Hero Artwork / Official SVG Logo emblem
-        HeroArtworkFrame(
-            artworkUrl = uiState.metadata.artworkUrl,
-            accentColor = uiState.dynamicColors.accent,
-            isPlaying = uiState.isPlaying,
-            modifier = Modifier
-                .fillMaxWidth(0.76f)
-                .widthIn(max = 296.dp)
-                .aspectRatio(1f)
-                .graphicsLayer {
-                    val entranceScale = 0.93f + 0.07f * artworkProgress
-                    val finalScale = entranceScale * playingArtworkScale
-                    scaleX = finalScale
-                    scaleY = finalScale
-                    alpha = artworkProgress
-                    translationY = (1f - artworkProgress) * 18.dp.toPx()
-                },
-        )
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // Unified Now Playing Row: Favorite (left) | Title & Artist (center, merged) | Sleep Timer (right)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    alpha = controlsProgress
-                    translationY = (1f - controlsProgress) * 14.dp.toPx()
-                },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val isFavorite = uiState.isCurrentTrackFavorite
-            val canFavorite = currentTrack != null
-
-            LiquidGlassIconButton(
-                onClick = onToggleFavorite,
-                backdrop = backdrop,
-                liquidGlassEnabled = liquidGlass,
-                size = 40.dp,
-                enabled = canFavorite,
-                tint = if (isFavorite) BahiaLiveRed else Color.Unspecified,
-                contentDescription = when {
-                    !canFavorite -> "Guardar en favoritas disponible al cargar canción"
-                    isFavorite -> "Quitar $displayTitle de canciones favoritas"
-                    else -> "Guardar $displayTitle en canciones favoritas"
-                },
-                stateDescription = if (isFavorite) "En favoritas" else "No guardada",
-            ) {
-                AnimatedContent(
-                    targetState = isFavorite,
-                    transitionSpec = {
-                        (fadeIn(tween(180)) + scaleIn(initialScale = 0.72f, animationSpec = tween(180)))
-                            .togetherWith(
-                                fadeOut(tween(140)) + scaleOut(targetScale = 0.72f, animationSpec = tween(140)),
-                            )
-                    },
-                    label = "favoriteIconMorph",
-                ) { fav ->
-                    Icon(
-                        imageVector = if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = null,
-                        tint = if (fav) Color(0xFFFF4D6D) else BahiaTextSecondary,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics(mergeDescendants = true) {
-                        liveRegion = LiveRegionMode.Polite
-                        contentDescription = nowPlayingDescription
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                AnimatedContent(
-                    targetState = displayTitle to displayArtist,
-                    transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(220)) },
-                    label = "trackTextTransition",
-                ) { (title, artist) ->
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = BahiaTextPrimary,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(modifier = Modifier.height(5.dp))
-                        Text(
-                            text = artist,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = BahiaTextSecondary,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-
-            val timerActive = uiState.sleepTimer.isActive
-            LiquidGlassIconButton(
-                onClick = onOpenSleepTimer,
-                backdrop = backdrop,
-                liquidGlassEnabled = liquidGlass,
-                size = 40.dp,
-                tint = if (timerActive) BahiaAccentBlue else Color.Unspecified,
-                contentDescription = if (timerActive) {
-                    "Temporizador de apagado activo: ${uiState.sleepTimer.formattedBadge()}"
-                } else {
-                    "Abrir temporizador de apagado"
-                },
-                stateDescription = if (timerActive) "Activo" else "Desactivado",
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Bedtime,
-                    contentDescription = null,
-                    tint = if (timerActive) Color.White else BahiaTextSecondary,
-                    modifier = Modifier.size(19.dp),
-                )
-            }
-        }
-
-        // C1: Only transient network/status notices use LiveRegionMode.Polite; NEVER the ticking timer!
-        if (uiState.statusNotice != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = uiState.statusNotice,
-                style = MaterialTheme.typography.labelMedium,
-                color = uiState.dynamicColors.accent,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        } else if (uiState.sleepTimer.isActive) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Temporizador activo • ${uiState.sleepTimer.formattedBadge()}",
-                style = MaterialTheme.typography.labelMedium,
-                color = uiState.dynamicColors.accent,
-                textAlign = TextAlign.Center,
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // C5: Self-contained live waveform bar with isolated 1-second local clock
-        LiveWaveformBar(
-            baseElapsedSeconds = uiState.metadata.elapsedSeconds,
-            durationSeconds = uiState.metadata.durationSeconds,
-            fetchedAtElapsedRealtimeMs = uiState.metadata.fetchedAtElapsedRealtimeMs,
-            isPlaying = uiState.isPlaying,
-            accentColor = uiState.dynamicColors.accent,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Spacer(modifier = Modifier.height(26.dp))
-
-        // Apple iOS-style Liquid Glass Transport Controls Row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    alpha = controlsProgress
-                    translationY = (1f - controlsProgress) * 16.dp.toPx()
-                },
-            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LiquidGlassIconButton(
-                onClick = onReconnect,
-                backdrop = backdrop,
-                liquidGlassEnabled = liquidGlass,
-                size = 52.dp,
-                contentDescription = "Reconectar transmisión en vivo",
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = null,
-                    tint = BahiaTextPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            LiquidGlassPlayButton(
-                onClick = onTogglePlayPause,
-                backdrop = backdrop,
-                liquidGlassEnabled = liquidGlass,
-                accentColor = if (liquidGlass) uiState.dynamicColors.accent else BahiaAccentBlue,
-                size = 80.dp,
-                contentDescription = if (uiState.isPlaying || uiState.isBuffering) {
-                    "Pausar transmisión en vivo"
-                } else {
-                    "Reproducir Bahía Radio Online"
-                },
-                stateDescription = when {
-                    uiState.isBuffering -> "Conectando"
-                    uiState.isPlaying -> "Reproduciendo en vivo"
-                    else -> "En pausa"
-                },
-            ) {
-                val buttonState = when {
-                    uiState.isBuffering -> 0
-                    uiState.isPlaying -> 1
-                    else -> 2
-                }
-                AnimatedContent(
-                    targetState = buttonState,
-                    transitionSpec = {
-                        (fadeIn(tween(180)) + scaleIn(initialScale = 0.78f, animationSpec = tween(180)))
-                            .togetherWith(
-                                fadeOut(tween(140)) + scaleOut(targetScale = 0.78f, animationSpec = tween(140)),
-                            )
-                    },
-                    label = "playIconMorph",
-                ) { state ->
-                    when (state) {
-                        0 -> CircularProgressIndicator(
-                            modifier = Modifier.size(32.dp),
-                            color = Color.White,
-                            strokeWidth = 3.dp,
-                        )
-                        1 -> Icon(
-                            imageVector = Icons.Rounded.Pause,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(38.dp),
-                        )
-                        else -> Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(38.dp),
-                        )
-                    }
-                }
-            }
-
-            LiquidGlassIconButton(
-                onClick = onRequestSong,
-                backdrop = backdrop,
-                liquidGlassEnabled = liquidGlass,
-                size = 52.dp,
-                contentDescription = "Pedir una canción en Bahía Radio Online",
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    tint = BahiaTextPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
-
-        // Clean unboxed "A continuación" strip
-        if (nextTrack != null) {
-            Spacer(modifier = Modifier.height(28.dp))
-            HorizontalDivider(
-                color = BahiaDivider,
-                modifier = Modifier.fillMaxWidth(0.88f),
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "A continuación: ${nextTrack.displayLine}"
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "A CONTINUACIÓN",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = BahiaTextMuted,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = nextTrack.displayLine,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = BahiaTextSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeroArtworkFrame(
-    artworkUrl: String?,
-    accentColor: Color,
-    isPlaying: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(34.dp)
-    val context = LocalContext.current
-    val shadowElevation by animateDpAsState(
-        targetValue = if (isPlaying) 32.dp else 16.dp,
-        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
-        label = "artworkShadow",
-    )
-
-    Box(
-        modifier = modifier
-            .shadow(
-                elevation = shadowElevation,
-                shape = shape,
-                ambientColor = accentColor.copy(alpha = 0.52f),
-                spotColor = accentColor.copy(alpha = 0.68f),
-            )
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFF152238),
-                        BahiaDeepOcean,
-                        Color(0xFF0A101C),
-                    ),
-                ),
-            )
-            .border(
-                width = 1.dp,
-                color = Color.White.copy(alpha = 0.14f),
-                shape = shape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (!artworkUrl.isNullOrBlank()) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(artworkUrl)
-                    .crossfade(450)
-                    .build(),
-                contentDescription = "Carátula de la canción en reproducción",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                loading = { StationLogoArtworkFallback() },
-                error = { StationLogoArtworkFallback() },
-            )
-        } else {
-            StationLogoArtworkFallback()
-        }
-    }
-}
-
-@Composable
-private fun StationLogoArtworkFallback() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_bahia_logo),
-            contentDescription = "Logo oficial de Bahía Radio Online",
-            modifier = Modifier.size(132.dp),
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        Text(
-            text = "BAHÍA RADIO ONLINE",
-            color = BahiaTextPrimary,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.6.sp,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = StationConfig.STATION_SLOGAN.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = BahiaTextSecondary,
-        )
-    }
-}
-
-@Composable
-private fun LiveDjBanner(
-    djName: String,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        modifier = modifier
-            .clip(shape)
-            .background(BahiaLiveRed.copy(alpha = 0.16f))
-            .border(
-                width = 1.dp,
-                color = BahiaLiveRed.copy(alpha = 0.45f),
-                shape = shape,
-            )
-            .semantics(mergeDescendants = true) {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = "Locutor en cabina en vivo: $djName"
-            }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Mic,
-            contentDescription = null,
-            tint = BahiaLiveRed,
-            modifier = Modifier.size(18.dp),
-        )
-        Column(modifier = Modifier.weight(1f)) {
+            Spacer(Modifier.height(space))
             Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                PulsingLiveDot(isLive = true)
-                Text(
-                    text = "EN CABINA EN VIVO",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFFFB3BC),
-                    fontWeight = FontWeight.Bold,
-                )
+                IconButton(onClick = onReconnect) {
+                    Icon(Icons.Rounded.Refresh, "Reconectar", tint = BahiaTextSecondary)
+                }
+                val saved = uiState.isCurrentTrackFavorite
+                FilledTonalIconToggleButton(
+                    checked = saved, onCheckedChange = { onToggleFavorite() }, enabled = metadata.currentTrack != null,
+                    colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                        containerColor = Color.White, checkedContainerColor = Color(0xFFFFE6E9),
+                        contentColor = BahiaTextPrimary, checkedContentColor = BahiaLiveRed,
+                    ),
+                ) {
+                    AnimatedContent(saved, label = "favorita") {
+                        Icon(if (it) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            if (it) "Quitar de favoritas" else "Guardar en favoritas")
+                    }
+                }
+                PlayControl(uiState, onTogglePlayPause)
+                FilledTonalIconButton(onClick = onShare, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.White)) {
+                    Icon(Icons.Rounded.Share, "Compartir", tint = BahiaTextPrimary)
+                }
+                IconButton(onClick = onAnnounceWhatIsPlaying) {
+                    Icon(Icons.Rounded.GraphicEq, "¿Qué suena?", tint = BahiaTextSecondary)
+                }
             }
-            Text(
-                text = djName,
-                style = MaterialTheme.typography.titleMedium,
-                color = BahiaTextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            listOfNotNull(
+                uiState.statusNotice, uiState.whatIsPlayingAnnouncement,
+                uiState.sleepTimer.takeIf { it.isActive }?.let { "Temporizador · ${it.formattedBadge()}" },
+            ).forEach {
+                Text(it, style = MaterialTheme.typography.labelLarge, color = BahiaAccentBlue,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
+            }
+            metadata.nextTrack?.let { next ->
+                Row(
+                    Modifier.padding(top = space),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, Modifier.size(22.dp), tint = BahiaAccentBlue)
+                    Text("A continuación", color = BahiaTextPrimary, style = MaterialTheme.typography.labelMedium)
+                    Text(next.displayLine, style = MaterialTheme.typography.labelMedium, color = BahiaTextSecondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Spacer(Modifier.height(30.dp))
+            StationActions(onRequestSong) {
+                onOpenUrl(StationConfig.buildWhatsAppGreetingUrl(metadata.currentTrack?.displayLine))
+            }
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun PulsingLiveDot(isLive: Boolean) {
-    val alpha = if (isLive) {
-        val transition = rememberInfiniteTransition(label = "liveDot")
-        val animated by transition.animateFloat(
-            initialValue = 0.45f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(900),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "liveDotAlpha",
-        )
-        animated
-    } else {
-        0.55f
+private fun RecordSleeve(state: RadioUiState, size: Dp) {
+    val animate = state.preferences.playerEffectsEnabled
+    val spin = remember { Animatable(0f) }
+    LaunchedEffect(state.isPlaying, animate) {
+        if (state.isPlaying && animate) {
+            spin.animateTo(spin.value + 360f, infiniteRepeatable(tween(7200, easing = LinearEasing)))
+        }
     }
-
-    Box(
-        modifier = Modifier
-            .size(8.dp)
-            .clip(CircleShape)
-            .background(
-                if (isLive) BahiaLiveRed.copy(alpha = alpha) else BahiaTextMuted,
-            ),
-    )
+    val reveal = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(Unit) { reveal.animateTo(1f, tween(740, easing = FastOutSlowInEasing)) }
+    val shape = RoundedCornerShape(7)
+    Box(Modifier.size(size * 1.33f, size), contentAlignment = Alignment.CenterStart) {
+        Canvas(
+            Modifier.size(size * 0.94f)
+                .graphicsLayer {
+                    translationX = size.toPx() * (0.03f + 0.36f * reveal.value)
+                    rotationZ = spin.value
+                }
+                .shadow(8.dp, CircleShape),
+        ) {
+            val radius = this.size.minDimension / 2
+            val black = Color(0xFF090A10)
+            val reflection = Color(0xFF383944)
+            drawCircle(Brush.sweepGradient(listOf(black, reflection, black, black, reflection, black, black)))
+            for (ring in 18..49) {
+                drawCircle(Color.White.copy(alpha = 0.14f), radius * ring / 50, style = Stroke(0.45.dp.toPx()))
+            }
+            drawCircle(Color(0xFFFF9469), radius * 0.28f)
+        }
+        val fallback = painterResource(R.drawable.bahia)
+        AnimatedContent(
+            targetState = state.metadata.artworkUrl,
+            modifier = Modifier.size(size)
+                .shadow(18.dp, shape, spotColor = lerp(BahiaDeepOcean, state.dynamicColors.primaryGlow, 0.65f))
+                .clip(shape),
+            label = "portada",
+        ) { url ->
+            AsyncImage(
+                model = url, contentDescription = null, modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop, placeholder = fallback, fallback = fallback, error = fallback,
+            )
+        }
+        Icon(
+            painterResource(R.drawable.ic_bahia_logo), null, tint = Color.White,
+            modifier = Modifier.align(Alignment.BottomStart).padding(size * 0.06f).size(size * 0.12f),
+        )
+    }
 }

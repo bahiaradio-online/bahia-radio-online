@@ -47,6 +47,11 @@ android {
   }
 
   buildTypes {
+    debug {
+      applicationIdSuffix = ".preview"
+      versionNameSuffix = "-preview"
+    }
+
     release {
       isMinifyEnabled = true
       isShrinkResources = true
@@ -108,9 +113,6 @@ dependencies {
   implementation(libs.androidx.media3.exoplayer.hls)
   implementation(libs.androidx.media3.session)
   implementation(libs.androidx.media3.common)
-
-  // Kyant0 Liquid Glass (Backdrop)
-  implementation(libs.kyant.backdrop)
 
   // Artwork, Dynamic Palette, Preferences, Networking
   implementation(libs.coil.compose)

@@ -11,37 +11,25 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -56,10 +44,10 @@ import com.bahiaradio.online.player.LiveDjNotifier
 import com.bahiaradio.online.ui.RadioTab
 import com.bahiaradio.online.ui.RadioViewModel
 import com.bahiaradio.online.ui.components.AboutBottomSheet
-import com.bahiaradio.online.ui.components.AmbientBackground
+import com.bahiaradio.online.ui.components.RadioNavigation
+import androidx.compose.foundation.background
+import com.bahiaradio.online.ui.theme.BahiaBackground
 import com.bahiaradio.online.ui.components.FirstLaunchPermissionsDialog
-import com.bahiaradio.online.ui.components.FloatingLiquidMiniPlayer
-import com.bahiaradio.online.ui.components.FloatingLiquidNavBar
 import com.bahiaradio.online.ui.components.RadioAlarmBottomSheet
 import com.bahiaradio.online.ui.components.SettingsBottomSheet
 import com.bahiaradio.online.ui.components.SleepTimerBottomSheet
@@ -68,8 +56,6 @@ import com.bahiaradio.online.ui.components.UpdateAvailableDialog
 import com.bahiaradio.online.ui.screens.NowPlayingScreen
 import com.bahiaradio.online.ui.screens.StationHistoryScreen
 import com.bahiaradio.online.ui.theme.BahiaRadioTheme
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
 class MainActivity : ComponentActivity() {
 
@@ -79,8 +65,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
         )
 
         handleLaunchIntent(intent)
@@ -153,9 +139,6 @@ private fun BahiaRadioApp(
         }
     }
 
-    // Kyant0 Backdrop layer samples the dynamic dark ambient background behind all Liquid Glass controls
-    val backdrop = rememberLayerBackdrop()
-
     val shareStation: () -> Unit = {
         shareBahiaRadio(
             context = context,
@@ -180,28 +163,12 @@ private fun BahiaRadioApp(
         AudioProfileManager.buildSystemEqualizerIntent(context, uiState.audioSessionId)
     }
 
-    var dockEntered by rememberSaveable { mutableStateOf(!uiState.preferences.liquidGlassEnabled) }
-    LaunchedEffect(Unit) {
-        dockEntered = true
+    androidx.activity.compose.BackHandler(enabled = uiState.selectedTab != RadioTab.LIVE) {
+        viewModel.selectTab(RadioTab.LIVE)
     }
-    val dockProgress by animateFloatAsState(
-        targetValue = if (dockEntered || !uiState.preferences.liquidGlassEnabled) 1f else 0f,
-        animationSpec = tween(durationMillis = 480, delayMillis = 160, easing = FastOutSlowInEasing),
-        label = "dockEntrance",
-    )
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        // 1. Source backdrop layer (sampled by Liquid Glass buttons and floating bars)
-        AmbientBackground(
-            colors = uiState.dynamicColors,
-            dynamicEffectsEnabled = uiState.preferences.liquidGlassEnabled,
-            isPlaying = uiState.isPlaying,
-            modifier = Modifier
-                .fillMaxSize()
-                .layerBackdrop(backdrop),
-        )
-
-        // 2. Active screen content with smooth directional slide + fade
+    Column(
+        Modifier.fillMaxSize().background(BahiaBackground).navigationBarsPadding()
+    ) {
         AnimatedContent(
             targetState = uiState.selectedTab,
             transitionSpec = {
@@ -220,12 +187,11 @@ private fun BahiaRadioApp(
                     )
             },
             label = "radioTabTransition",
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth().weight(1f),
         ) { tab ->
             when (tab) {
                 RadioTab.LIVE -> NowPlayingScreen(
                     uiState = uiState,
-                    backdrop = backdrop,
                     onTogglePlayPause = viewModel::togglePlayPause,
                     onToggleFavorite = viewModel::toggleCurrentTrackFavorite,
                     onOpenSleepTimer = viewModel::openSleepTimer,
@@ -233,14 +199,13 @@ private fun BahiaRadioApp(
                     onAnnounceWhatIsPlaying = viewModel::announceWhatIsPlaying,
                     onShare = shareStation,
                     onRequestSong = { viewModel.openSongRequest() },
+                    onOpenUrl = openExternalUrl,
                     onOpenSettings = viewModel::openSettings,
                 )
 
-                RadioTab.STATION -> StationHistoryScreen(
+                else -> StationHistoryScreen(
                     uiState = uiState,
-                    backdrop = backdrop,
-                    onTogglePlayPause = viewModel::togglePlayPause,
-                    onShare = shareStation,
+                    tab = tab,
                     onShareSong = shareSpecificSong,
                     onRequestSong = viewModel::openSongRequest,
                     onToggleFavoriteTrack = viewModel::toggleTrackFavorite,
@@ -257,46 +222,14 @@ private fun BahiaRadioApp(
             }
         }
 
-        // 3. Floating Apple iOS-style Liquid Glass Bottom Dock (Mini-player on Station tab + Pill Nav Bar)
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 14.dp)
-                .graphicsLayer {
-                    alpha = dockProgress
-                    translationY = (1f - dockProgress) * 20.dp.toPx()
-                },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            AnimatedVisibility(
-                visible = uiState.selectedTab == RadioTab.STATION,
-                enter = fadeIn(tween(220)) + slideInVertically { it / 2 },
-                exit = fadeOut(tween(180)) + slideOutVertically { it / 2 },
-            ) {
-                FloatingLiquidMiniPlayer(
-                    title = uiState.metadata.currentTrack?.title ?: StationConfig.STATION_NAME,
-                    artist = uiState.metadata.currentTrack?.artist ?: StationConfig.STATION_SLOGAN,
-                    artworkUrl = uiState.metadata.artworkUrl,
-                    isPlaying = uiState.isPlaying,
-                    isBuffering = uiState.isBuffering,
-                    onOpenNowPlaying = { viewModel.selectTab(RadioTab.LIVE) },
-                    onTogglePlayPause = viewModel::togglePlayPause,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = uiState.preferences.liquidGlassEnabled,
-                )
-            }
+        RadioNavigation(
+            uiState = uiState,
+            onSelect = viewModel::selectTab,
+            onPlay = viewModel::togglePlayPause,
+        )
+    }
 
-            FloatingLiquidNavBar(
-                selectedTab = uiState.selectedTab,
-                onSelectTab = viewModel::selectTab,
-                backdrop = backdrop,
-                liquidGlassEnabled = uiState.preferences.liquidGlassEnabled,
-            )
-        }
-
+    Box {
         // 4. Quick Settings Modal Sheet
         if (uiState.isSettingsOpen) {
             SettingsBottomSheet(
@@ -307,8 +240,7 @@ private fun BahiaRadioApp(
                 cacheSizeLabel = uiState.cacheSizeLabel,
                 cacheStatusMessage = uiState.cacheStatusMessage,
                 appUpdate = uiState.appUpdate,
-                backdrop = backdrop,
-                onLiquidGlassChanged = viewModel::setLiquidGlassEnabled,
+                onPlayerEffectsChanged = viewModel::setPlayerEffectsEnabled,
                 onAutoPlayChanged = viewModel::setAutoPlayOnStart,
                 onLiveDjAlertsChanged = viewModel::setLiveDjAlertsEnabled,
                 onStreamPreferenceChanged = viewModel::setStreamPreference,
@@ -333,8 +265,6 @@ private fun BahiaRadioApp(
         // 4b. About & Official Links Sheet
         if (uiState.isAboutOpen) {
             AboutBottomSheet(
-                liquidGlassEnabled = uiState.preferences.liquidGlassEnabled,
-                backdrop = backdrop,
                 onOpenUrl = openExternalUrl,
                 onDismiss = viewModel::closeAbout,
             )
@@ -344,8 +274,6 @@ private fun BahiaRadioApp(
         if (uiState.isSleepTimerOpen) {
             SleepTimerBottomSheet(
                 status = uiState.sleepTimer,
-                liquidGlassEnabled = uiState.preferences.liquidGlassEnabled,
-                backdrop = backdrop,
                 onSelectMinutes = viewModel::setSleepTimerMinutes,
                 onSelectEndOfTrack = viewModel::setSleepTimerEndOfTrack,
                 onCancelTimer = viewModel::cancelSleepTimer,
@@ -357,8 +285,6 @@ private fun BahiaRadioApp(
         if (uiState.isRadioAlarmOpen) {
             RadioAlarmBottomSheet(
                 config = uiState.radioAlarm,
-                liquidGlassEnabled = uiState.preferences.liquidGlassEnabled,
-                backdrop = backdrop,
                 onSave = viewModel::saveRadioAlarm,
                 onDismiss = viewModel::closeRadioAlarm,
             )
@@ -368,8 +294,6 @@ private fun BahiaRadioApp(
         if (uiState.songRequest.isOpen) {
             SongRequestBottomSheet(
                 state = uiState.songRequest,
-                liquidGlassEnabled = uiState.preferences.liquidGlassEnabled,
-                backdrop = backdrop,
                 onQueryChange = viewModel::updateSongRequestQuery,
                 onSearch = viewModel::searchSongCatalog,
                 onRequestTrack = viewModel::submitSongRequest,
@@ -380,8 +304,6 @@ private fun BahiaRadioApp(
         // 7. First-Launch / App Permissions Guided Dialog
         if (uiState.isPermissionsDialogOpen) {
             FirstLaunchPermissionsDialog(
-                liquidGlassEnabled = uiState.preferences.liquidGlassEnabled,
-                backdrop = backdrop,
                 onFinished = viewModel::completePermissionsOnboarding,
             )
         }
@@ -407,8 +329,6 @@ private fun BahiaRadioApp(
 
             UpdateAvailableDialog(
                 updateState = uiState.appUpdate,
-                liquidGlassEnabled = uiState.preferences.liquidGlassEnabled,
-                backdrop = backdrop,
                 onDownloadAndInstall = {
                     viewModel.downloadUpdateApk(onReadyToInstall = triggerInstall)
                 },

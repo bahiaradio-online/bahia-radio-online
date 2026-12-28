@@ -60,7 +60,6 @@ import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
 import com.bahiaradio.online.ui.theme.BahiaTextPrimary
 import com.bahiaradio.online.ui.theme.BahiaTextSecondary
-import com.kyant.backdrop.Backdrop
 import java.util.Locale
 
 private val AlarmDays = listOf(
@@ -77,8 +76,6 @@ private val AlarmDays = listOf(
 @Composable
 fun RadioAlarmBottomSheet(
     config: RadioAlarmConfig,
-    liquidGlassEnabled: Boolean,
-    backdrop: Backdrop,
     onSave: (RadioAlarmConfig) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -296,7 +293,7 @@ fun RadioAlarmBottomSheet(
                 }
             }
 
-            LiquidGlassPillButton(
+            StudioButton(
                 onClick = {
                     onSave(
                         RadioAlarmConfig(
@@ -309,8 +306,6 @@ fun RadioAlarmBottomSheet(
                     )
                     onDismiss()
                 },
-                backdrop = backdrop,
-                liquidGlassEnabled = liquidGlassEnabled,
                 tint = BahiaAccentBlue,
                 modifier = Modifier.fillMaxWidth(),
                 contentDescription = "Guardar configuración del despertador",

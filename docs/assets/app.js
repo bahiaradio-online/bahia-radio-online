@@ -35,10 +35,222 @@ const STREAM_SOURCES = [
   },
 ];
 
-const WAVEFORM_HEIGHTS = [
-  24, 38, 28, 52, 42, 68, 48, 86, 56, 94, 72, 58, 88, 64, 44, 78, 96, 70,
-  50, 82, 60, 38, 74, 90, 66, 46, 76, 86, 54, 40, 66, 88, 60, 44, 70, 36,
-];
+const assets = new URL(".", document.currentScript.src).href;
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="${assets}icons.svg#${name}"/></svg>`;
+const requestPage = document.body.dataset.route === "pedir";
+
+document.body.insertAdjacentHTML("afterbegin", `
+  <a class="skip" href="#radio">Ir al reproductor</a>
+  <div id="live-announcer" class="sr" aria-live="polite"></div>
+  <header>
+    <div class="shell mast">
+      <a class="brand" href="#radio"><img src="${assets}bahia-logo.svg" width="44" height="44" alt="">Bahía Radio</a>
+      <nav aria-label="Radio">
+        <a href="#radio" aria-current="page">${icon("radio")} En vivo</a>
+        <button data-panel="history">${icon("history")} Historial</button>
+        <button data-panel="favorites">${icon("heart")} Favoritas</button>
+      </nav>
+      <div class="tools">
+        <button id="theme" class="round" aria-label="Cambiar tema">${icon("moon")}</button>
+        <a class="download" aria-label="Descargar app Android" id="apk-download-top" href="${STATION.githubReleasesUrl}">${icon("download")} Descargar app</a>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="radio" aria-label="Reproductor en vivo">
+      <div class="sleeve">
+        <div class="disc"></div>
+        <div class="cover">
+          <img id="artwork-fallback" src="${assets}bahia.webp" alt="Atardecer sobre la bahía">
+          <img id="artwork-img" hidden alt="">
+          <img class="watermark" src="${assets}bahia-logo.svg" alt="">
+        </div>
+      </div>
+      <div class="player">
+        <div class="line">
+          <span class="live"><span id="live-chip-text">En vivo</span></span>
+          <details>
+            <summary>${icon("signal")}<span id="source">Directo HD</span>${icon("chevron-down")}</summary>
+            <div class="sources">
+              <div role="radiogroup" aria-label="Señal">
+                ${STREAM_SOURCES.map(s => `<button role="radio" data-channel="${s.id}">${s.label}</button>`).join("")}
+              </div>
+              <button id="reconnect-btn">${icon("rotate-cw")}Reconectar</button>
+            </div>
+          </details>
+          <span id="dj-banner" hidden><span id="dj-name"></span></span>
+        </div>
+        <div class="song">
+          <h1 id="track-title">Bahía Radio Online</h1>
+          <p id="track-artist">Siempre contigo</p>
+        </div>
+        <div id="waveform-bars" aria-hidden="true"></div>
+        <div class="times" hidden><span id="time-elapsed"></span><span id="time-duration"></span></div>
+        <div class="controls">
+          <button id="retry" class="round" aria-label="Reconectar">${icon("rotate-cw")}</button>
+          <button id="play-btn" aria-label="Reproducir"><span id="play-icon"></span></button>
+          <button class="round heart" id="save" aria-label="Guardar en favoritas">${icon("heart")}</button>
+          <button class="round" id="share-btn" aria-label="Compartir">${icon("share-2")}</button>
+          <div class="volume">
+            <button class="round" id="mute-btn" aria-label="Silenciar"><span id="mute-icon"></span></button>
+            <input id="volume-slider" type="range" aria-label="Volumen" min="0" max="1" step=".01" value=".9">
+          </div>
+        </div>
+        <p id="status-line" role="status"></p>
+        <div id="next-up" hidden>${icon("list-music")} <b>A continuación</b><span id="next-up-text"></span></div>
+      </div>
+    </section>
+    <div class="actions">
+      <button class="promo" data-panel="request">
+        <strong>Pide tu canción</strong>
+        <span>Explora el catálogo ${icon("arrow-up-right")}</span>
+        <img src="${assets}studio0.webp" alt="">
+      </button>
+      <a class="promo" id="whatsapp-btn" href="${STATION.whatsappBase}" target="_blank" rel="noopener">
+        <strong>Envía un saludo</strong>
+        <span>Escríbenos por WhatsApp ${icon("arrow-up-right")}</span>
+        <img src="${assets}studio1.webp" alt="">
+      </a>
+    </div>
+    <a id="open-app-btn" class="download" hidden>Abrir en la app</a>
+  </main>
+  <footer class="shell">
+    <span>© Bahía Radio Online</span>
+    <a href="${STATION.publicPageUrl}" target="_blank" rel="noopener">Emisora</a>
+    <a href="${STATION.publicPageUrl}/programacion" target="_blank" rel="noopener">Programación</a>
+    <a href="${STATION.facebookUrl}" target="_blank" rel="noopener">Facebook</a>
+    <a href="https://github.com/bahiaradio-online/bahia-radio-online">GitHub</a>
+    <a href="${STATION.githubReleasesUrl}" id="apk-version-badge">Versiones APK</a>
+  </footer>
+  <dialog aria-labelledby="panel-title">
+    <button class="round close" aria-label="Cerrar">${icon("x")}</button>
+    <h2 id="panel-title"></h2>
+    <div id="tracks"></div>
+    <div id="request" hidden>
+      <img src="${assets}studio0.webp" alt="">
+      <a class="download" href="${STATION.requestUrl}" target="_blank" rel="noopener">Abrir catálogo ${icon("arrow-up-right")}</a>
+      <a id="request-app" hidden>Abrir en la app</a>
+    </div>
+  </dialog>
+  <div role="status" id="share-toast"></div>
+`);
+
+function readList(name) {
+  try {
+    const entries = JSON.parse(localStorage.getItem(name));
+    if (Array.isArray(entries)) return entries.filter(t => t?.title && t.artist);
+  } catch {}
+  return [];
+}
+
+const lists = { history: readList("history"), favorites: readList("favorites") };
+const dialog = document.querySelector("dialog");
+const sources = document.querySelector("details");
+const matches = (a, b) => a?.title === b.title && a.artist === b.artist;
+
+function updateList(name, track, remove = false) {
+  const entries = lists[name].filter(t => !matches(t, track));
+  if (!remove) entries.unshift({ title: track.title, artist: track.artist, artworkUrl: track.artworkUrl });
+  lists[name] = name === "history" ? entries.slice(0, 50) : entries;
+  try {
+    localStorage.setItem(name, JSON.stringify(lists[name]));
+  } catch {}
+}
+
+function setHeart(button, track) {
+  const saved = lists.favorites.some(t => matches(t, track));
+  button.setAttribute("aria-pressed", saved);
+  button.setAttribute("aria-label", saved ? "Quitar de favoritas" : "Guardar en favoritas");
+  button.onclick = () => {
+    updateList("favorites", track, saved);
+    setHeart($("save"), state.metadata);
+    if (dialog.open) renderPanel(dialog.dataset.panel);
+  };
+}
+
+function renderPanel(name) {
+  dialog.dataset.panel = name;
+  const request = name === "request";
+  $("panel-title").textContent = { request: "Pide tu canción", favorites: "Favoritas", history: "Historial" }[name];
+  $("request").hidden = !request;
+  const tracks = $("tracks");
+  tracks.replaceChildren();
+  if (request) return;
+  if (!lists[name].length) {
+    tracks.textContent = name === "history"
+      ? "Aquí verás las canciones que escuches en este navegador."
+      : "Toca el corazón del reproductor para guardar una canción aquí.";
+  }
+  for (const track of lists[name]) {
+    const row = document.createElement("div");
+    row.className = "track";
+    row.innerHTML = `<img alt=""><div><b></b><p></p></div><button class="round heart">${icon("heart")}</button>`;
+    const img = row.querySelector("img");
+    img.src = track.artworkUrl || assets + "bahia.webp";
+    img.onerror = () => { img.onerror = null; img.src = assets + "bahia.webp"; };
+    row.querySelector("b").textContent = track.title;
+    row.querySelector("p").textContent = track.artist;
+    setHeart(row.querySelector("button"), track);
+    tracks.append(row);
+  }
+}
+
+function openPanel(name) {
+  renderPanel(name);
+  dialog.showModal();
+}
+
+function recordListening() {
+  if (!state.isPlaying || !state.metadata.raw) return;
+  updateList("history", state.metadata);
+  if (dialog.open && dialog.dataset.panel === "history") renderPanel("history");
+}
+
+function setupPanels() {
+  document.querySelectorAll("[data-panel]").forEach(button => {
+    button.onclick = () => openPanel(button.dataset.panel);
+  });
+  dialog.querySelector(".close").onclick = () => dialog.close();
+  dialog.onclick = e => {
+    if (e.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (e.clientX < bounds.left || e.clientX > bounds.right || e.clientY < bounds.top || e.clientY > bounds.bottom) {
+      dialog.close();
+    }
+  };
+  document.addEventListener("click", e => {
+    if (!sources.querySelector("summary").contains(e.target)) sources.open = false;
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") sources.open = false;
+  });
+  el.artworkImg.onload = () => { el.artworkImg.hidden = !state.metadata.artworkUrl; };
+  el.artworkImg.onerror = () => {
+    el.artworkImg.hidden = true;
+  };
+  setHeart($("save"), state.metadata);
+  if (requestPage) openPanel("request");
+}
+
+function setTheme(dark) {
+  document.body.classList.toggle("dark", dark);
+  $("theme").innerHTML = icon(dark ? "sun" : "moon");
+  $("theme").setAttribute("aria-label", dark ? "Usar tema claro" : "Usar tema oscuro");
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#121626" : "#f8f9fe";
+}
+try { setTheme(localStorage.getItem("theme") === "dark"); } catch {}
+$("theme").onclick = () => {
+  const dark = !document.body.classList.contains("dark");
+  setTheme(dark);
+  try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch {}
+};
+
+const WAVEFORM_HEIGHTS = Array.from({ length: 96 }, (_, i) => {
+  const envelope = Math.sin(Math.PI * i / 95) ** 0.55;
+  return 9 + envelope * (16 + 38 * Math.sin(i * 0.242) ** 2 + 35 * Math.cos(i * 2.25) ** 4);
+});
+let streamAttempt = 0;
+let retryCount = 0;
 
 const state = {
   isPlaying: false,
@@ -59,9 +271,9 @@ const state = {
     raw: "",
   },
   release: {
-    tagName: "v1.5.2",
+    tagName: "",
     apkUrl: STATION.githubReleasesUrl,
-    sizeLabel: "~3.6 MB",
+    sizeLabel: "",
   },
   artworkCache: new Map(),
   hlsInstance: null,
@@ -84,8 +296,6 @@ function initDomRefs() {
   el.djBanner = $("dj-banner");
   el.djName = $("dj-name");
   el.artworkImg = $("artwork-img");
-  el.artworkFallback = $("artwork-fallback");
-  el.trackKicker = $("track-kicker");
   el.trackTitle = $("track-title");
   el.trackArtist = $("track-artist");
   el.nextUp = $("next-up");
@@ -102,7 +312,6 @@ function initDomRefs() {
   el.statusLine = $("status-line");
   el.channelButtons = Array.from(document.querySelectorAll("[data-channel]"));
   el.apkDownloadTop = $("apk-download-top");
-  el.apkDownloadMain = $("apk-download-main");
   el.apkVersionBadge = $("apk-version-badge");
   el.openAppBtn = $("open-app-btn");
   el.whatsappBtn = $("whatsapp-btn");
@@ -122,7 +331,7 @@ function parseTrack(rawInput) {
   if (!cleaned) return null;
 
   const channelNoise = /(vevo|official|oficial|topic|romanticas|music|channel|tv|lyrics|letra|hd|records|espect[aá]culo)$/i;
-  const parenNoise = /\s*[(\[](official\s*(music\s*)?video|video\s*(clip\s*)?oficial[^)\]]*|audio\s*oficial|lyric\s*video|lyrics|letra|hd(\s*alta\s*definici[oó]n)?|4k|hq|live|en\s*vivo)[)\]]/gi;
+  const parenNoise = /\s*[(\[](official\s*(music\s*)?video|video\s*(clip\s*)?oficial[^)\]]*|audio\s*oficial|lyric\s*video|lyrics|letra(\s+oficial)?|hd(\s*alta\s*definici[oó]n)?|4k|hq|live|en\s*vivo)[)\]]/gi;
   const trailingNoise = /\s+(letra|lyrics|official\s*video|video\s*(clip\s*)?oficial.*|hd\s+alta\s+definici[oó]n)$/i;
 
   const cleanPart = (s) =>
@@ -134,7 +343,7 @@ function parseTrack(rawInput) {
 
   if (segments.length >= 3) {
     let rem = segments.slice();
-    while (rem.length >= 3 && (channelNoise.test(rem[0]) || /vevo/i.test(rem[0]))) {
+    while (rem.length >= 3 && (rem[0].toLowerCase() === rem[1].toLowerCase() || channelNoise.test(rem[0]) || /vevo/i.test(rem[0]))) {
       rem.shift();
     }
     artist = rem[0];
@@ -181,8 +390,8 @@ function buildWaveform() {
   WAVEFORM_HEIGHTS.forEach((pct, idx) => {
     const bar = document.createElement("span");
     bar.className = "wave-bar";
-    bar.style.height = `${Math.max(18, pct)}%`;
-    bar.style.animationDelay = `${(idx % 9) * 0.11}s`;
+    bar.style.height = `${pct}%`;
+    bar.style.animationDelay = `${-(idx % 17) * 0.17}s`;
     el.waveformBars.appendChild(bar);
   });
 }
@@ -190,7 +399,8 @@ function buildWaveform() {
 function updateWaveformProgress() {
   const { elapsed, duration, fetchedAt } = state.metadata;
   let currentElapsed = 0;
-  let ratio = 0.5;
+  let ratio = null;
+  document.querySelector(".times").hidden = duration <= 0;
 
   if (duration > 0) {
     const delta = fetchedAt > 0 ? Math.max(0, Math.floor((Date.now() - fetchedAt) / 1000)) : 0;
@@ -198,20 +408,18 @@ function updateWaveformProgress() {
     ratio = Math.max(0, Math.min(1, currentElapsed / duration));
     if (el.timeElapsed) el.timeElapsed.textContent = formatClock(currentElapsed);
     if (el.timeDuration) el.timeDuration.textContent = formatClock(duration);
-  } else {
-    if (el.timeElapsed) el.timeElapsed.textContent = "EN DIRECTO";
-    if (el.timeDuration) el.timeDuration.textContent = "24/7";
   }
 
-  if (!el.waveformBars) return;
+  el.waveformBars.classList.toggle("timed", duration > 0);
+  if (!duration) return;
   const bars = el.waveformBars.children;
   const count = bars.length;
   for (let i = 0; i < count; i++) {
     const frac = i / Math.max(1, count - 1);
     const bar = bars[i];
-    const isPlayhead = Math.abs(frac - ratio) < 0.032;
+    const isPlayhead = ratio !== null && Math.abs(frac - ratio) < 0.006;
     bar.classList.toggle("is-playhead", isPlayhead);
-    bar.classList.toggle("is-elapsed", !isPlayhead && frac <= ratio);
+    bar.classList.toggle("is-elapsed", ratio !== null && frac <= ratio);
   }
 }
 
@@ -240,14 +448,7 @@ function updatePlayButtonUi() {
     el.playIcon.innerHTML = `<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-left:3px"><path d="M8 5.8v12.4c0 .8.88 1.28 1.55.84l9.5-6.2a1 1 0 0 0 0-1.68l-9.5-6.2A1 1 0 0 0 8 5.8z"/></svg>`;
   }
 
-  if (el.trackKicker) {
-    el.trackKicker.textContent = state.isBuffering
-      ? "Conectando señal en vivo…"
-      : state.isPlaying
-        ? `Reproduciendo • ${STREAM_SOURCES[state.sourceIdx].label}`
-        : "Sonando ahora en cabina";
-  }
-
+  $("source").textContent = STREAM_SOURCES[state.sourceIdx].label;
   el.channelButtons.forEach((btn) => {
     const isSelected = btn.dataset.channel === STREAM_SOURCES[state.sourceIdx].id;
     btn.setAttribute("aria-checked", String(isSelected));
@@ -255,6 +456,7 @@ function updatePlayButtonUi() {
 }
 
 function updateMuteUi() {
+  el.volumeSlider.style.setProperty("--volume", (state.isMuted ? 0 : state.volume * 100) + "%");
   const muted = state.isMuted || state.volume === 0;
   if (el.muteBtn) {
     el.muteBtn.setAttribute("aria-label", muted ? "Activar sonido" : "Silenciar radio");
@@ -297,6 +499,8 @@ function loadHlsLibrary() {
 }
 
 async function startStream(sourceIdx, triedCount = 0) {
+  const attempt = ++streamAttempt;
+  retryCount = triedCount;
   state.sourceIdx = sourceIdx % STREAM_SOURCES.length;
   const source = STREAM_SOURCES[state.sourceIdx];
   state.isBuffering = true;
@@ -306,7 +510,7 @@ async function startStream(sourceIdx, triedCount = 0) {
   destroyHls();
 
   state.connectGuardId = setTimeout(() => {
-    if (audio.paused && state.isBuffering) {
+    if (attempt === streamAttempt && state.isBuffering) {
       fallbackOrStop(triedCount);
     }
   }, 8500);
@@ -322,6 +526,7 @@ async function startStream(sourceIdx, triedCount = 0) {
         audio.src = source.url;
       } else {
         const Hls = await loadHlsLibrary();
+        if (attempt !== streamAttempt) return;
         if (!Hls.isSupported()) throw new Error("HLS not supported");
         const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
         state.hlsInstance = hls;
@@ -345,7 +550,9 @@ async function startStream(sourceIdx, triedCount = 0) {
       audio.src = `${source.url}?t=${Date.now()}`;
     }
 
+    if (attempt !== streamAttempt) return;
     await audio.play();
+    if (attempt !== streamAttempt) return;
     clearTimeout(state.connectGuardId);
     state.connectGuardId = null;
     state.isBuffering = false;
@@ -354,7 +561,7 @@ async function startStream(sourceIdx, triedCount = 0) {
     updatePlayButtonUi();
     syncMediaSession();
   } catch (_) {
-    fallbackOrStop(triedCount);
+    if (attempt === streamAttempt) fallbackOrStop(triedCount);
   }
 }
 
@@ -365,20 +572,21 @@ function fallbackOrStop(triedCount) {
     setStatus(`Cambiando a ${STREAM_SOURCES[nextIdx].label}…`, false);
     startStream(nextIdx, triedCount + 1);
   } else {
-    state.isBuffering = false;
-    state.isPlaying = false;
-    setStatus("No se pudo iniciar la señal. Toca Play o prueba otro canal.", true);
+    stopStream();
+    setStatus("No se pudo iniciar la señal. Pulsa reproducir o prueba otro canal.", true);
     updatePlayButtonUi();
   }
 }
 
 function stopStream() {
+  streamAttempt++;
   destroyHls();
   audio.pause();
   audio.removeAttribute("src");
   audio.load();
   state.isPlaying = false;
   state.isBuffering = false;
+  syncMediaSession();
   setStatus("");
   updatePlayButtonUi();
 }
@@ -450,13 +658,17 @@ function updateMetadataUi(trackChanged) {
   if (el.trackTitle) el.trackTitle.textContent = title;
   if (el.trackArtist) el.trackArtist.textContent = artist;
 
-  if (el.liveChipText) {
-    el.liveChipText.textContent = djName
-      ? `EN CABINA • ${djName}`
-      : isOnline
-        ? "EN EL AIRE • 24/7"
-        : "FUERA DEL AIRE";
+  el.liveChipText.textContent = isOnline ? "En vivo" : "Sin señal";
+  document.querySelector(".live").classList.toggle("offline", !isOnline);
+  el.trackTitle.classList.toggle("long", title.length > 22);
+  if (trackChanged && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelector(".song").animate(
+      [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+      { duration: 400 }
+    );
   }
+  setHeart($("save"), state.metadata);
+  if (trackChanged) recordListening();
 
   if (el.djBanner && el.djName) {
     if (djName) {
@@ -471,21 +683,20 @@ function updateMetadataUi(trackChanged) {
     if (nextLine) {
       el.nextUp.hidden = false;
       el.nextUpText.textContent = nextLine;
+      el.nextUpText.title = nextLine;
     } else {
       el.nextUp.hidden = true;
     }
   }
 
-  if (el.artworkImg && el.artworkFallback) {
-    if (artworkUrl) {
-      el.artworkImg.src = artworkUrl;
-      el.artworkImg.alt = `Carátula de ${title}`;
-      el.artworkImg.hidden = false;
-      el.artworkFallback.hidden = true;
-    } else {
-      el.artworkImg.hidden = true;
-      el.artworkFallback.hidden = false;
-    }
+  if (!artworkUrl) {
+    el.artworkImg.hidden = true;
+  } else if (el.artworkImg.src !== artworkUrl) {
+    el.artworkImg.hidden = true;
+    el.artworkImg.alt = `Carátula de ${title}`;
+    el.artworkImg.src = artworkUrl;
+  } else if (el.artworkImg.naturalWidth) {
+    el.artworkImg.hidden = false;
   }
 
   if (el.whatsappBtn) {
@@ -514,7 +725,7 @@ async function pollNowPlaying() {
     const nextParsed = parseTrack(data.siguiente);
     const prevRaw = state.metadata.raw;
     const newRaw = parsed?.raw || "";
-    const trackChanged = Boolean(newRaw && newRaw !== prevRaw);
+    const trackChanged = newRaw !== prevRaw;
 
     state.metadata = {
       isOnline: data.al_aire !== false,
@@ -525,7 +736,7 @@ async function pollNowPlaying() {
       elapsed: Number.isFinite(data.transcurrido) ? Math.max(0, data.transcurrido) : 0,
       duration: Number.isFinite(data.duracion) ? Math.max(0, data.duracion) : 0,
       fetchedAt: Date.now(),
-      artworkUrl: trackChanged ? null : state.metadata.artworkUrl,
+      artworkUrl: !parsed || trackChanged ? null : state.metadata.artworkUrl,
       raw: newRaw,
     };
 
@@ -535,6 +746,7 @@ async function pollNowPlaying() {
       const art = await resolveArtwork(parsed.searchQuery);
       if (art && state.metadata.raw === newRaw) {
         state.metadata.artworkUrl = art;
+        recordListening();
         updateMetadataUi(false);
       }
     }
@@ -564,19 +776,13 @@ async function fetchLatestRelease() {
     // keep defaults
   }
 
-  if (el.apkVersionBadge) {
-    el.apkVersionBadge.textContent = `APP OFICIAL ANDROID • ${state.release.tagName} • ${state.release.sizeLabel}`;
+  if (state.release.tagName) {
+    el.apkVersionBadge.textContent = [`Android ${state.release.tagName}`, state.release.sizeLabel].filter(Boolean).join(" • ");
   }
   if (el.apkDownloadTop) {
     el.apkDownloadTop.href = state.release.apkUrl;
   }
-  if (el.apkDownloadMain) {
-    el.apkDownloadMain.href = state.release.apkUrl;
-    const labelSpan = el.apkDownloadMain.querySelector("[data-apk-label]");
-    if (labelSpan) {
-      labelSpan.textContent = `Descargar App Android (${state.release.tagName})`;
-    }
-  }
+
 }
 
 function setupOpenInAppFallback() {
@@ -591,6 +797,8 @@ function setupOpenInAppFallback() {
   const fallback = encodeURIComponent(state.release.apkUrl || STATION.githubReleasesUrl);
   el.openAppBtn.href = `intent://bahiaradio-online.github.io/${path}#Intent;scheme=https;package=${STATION.packageName};S.browser_fallback_url=${fallback};end`;
   el.openAppBtn.hidden = false;
+  $("request-app").hidden = false;
+  $("request-app").href = el.openAppBtn.href.replace("/envivo#", "/pedir#");
 }
 
 async function handleShare() {
@@ -603,8 +811,8 @@ async function handleShare() {
     try {
       await navigator.share({ title: STATION.name, text, url });
       return;
-    } catch (_) {
-      // user cancelled or unavailable, fall through to clipboard
+    } catch (error) {
+      if (error.name === "AbortError") return;
     }
   }
 
@@ -625,10 +833,11 @@ async function handleShare() {
 
 function bindEvents() {
   el.playBtn?.addEventListener("click", togglePlay);
-  el.reconnectBtn?.addEventListener("click", () => startStream(0, 0));
+  el.reconnectBtn.onclick = $("retry").onclick = () => startStream(state.sourceIdx);
 
   el.muteBtn?.addEventListener("click", () => {
     state.isMuted = !state.isMuted;
+    if (!state.volume) state.volume = 0.9;
     audio.volume = state.isMuted ? 0 : state.volume;
     if (el.volumeSlider) el.volumeSlider.value = String(state.isMuted ? 0 : state.volume);
     updateMuteUi();
@@ -658,8 +867,10 @@ function bindEvents() {
   el.shareBtn?.addEventListener("click", handleShare);
 
   audio.addEventListener("playing", () => {
+    retryCount = 0;
     state.isBuffering = false;
     state.isPlaying = true;
+    recordListening();
     setStatus("");
     updatePlayButtonUi();
     syncMediaSession();
@@ -674,7 +885,7 @@ function bindEvents() {
 
   audio.addEventListener("error", () => {
     if (state.isPlaying || state.isBuffering) {
-      fallbackOrStop(0);
+      fallbackOrStop(retryCount);
     }
   });
 
@@ -693,9 +904,9 @@ function bindEvents() {
 
   window.addEventListener("keydown", (e) => {
     if (
-      e.code === "Space" &&
+      e.code === "Space" && !dialog.open &&
       document.activeElement &&
-      !["INPUT", "TEXTAREA", "BUTTON", "A"].includes(document.activeElement.tagName)
+      !["INPUT", "TEXTAREA", "BUTTON", "A", "SUMMARY"].includes(document.activeElement.tagName)
     ) {
       e.preventDefault();
       togglePlay();
@@ -709,6 +920,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updatePlayButtonUi();
   updateMuteUi();
   bindEvents();
+  setupPanels();
   setupOpenInAppFallback();
   pollNowPlaying();
   fetchLatestRelease().then(setupOpenInAppFallback);

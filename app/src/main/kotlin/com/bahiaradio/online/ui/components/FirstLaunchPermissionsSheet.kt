@@ -68,7 +68,6 @@ import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
 import com.bahiaradio.online.ui.theme.BahiaTextPrimary
 import com.bahiaradio.online.ui.theme.BahiaTextSecondary
-import com.kyant.backdrop.Backdrop
 
 data class AppPermissionsStatus(
     val notificationsGranted: Boolean,
@@ -104,8 +103,6 @@ fun readAppPermissionsStatus(context: Context): AppPermissionsStatus {
 @SuppressLint("BatteryLife")
 @Composable
 fun FirstLaunchPermissionsDialog(
-    liquidGlassEnabled: Boolean,
-    backdrop: Backdrop,
     onFinished: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -205,13 +202,13 @@ fun FirstLaunchPermissionsDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Image(
-                painter = painterResource(id = R.drawable.ic_bahia_logo),
+                painter = painterResource(id = R.drawable.bahia),
                 contentDescription = null,
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(84.dp).clip(RoundedCornerShape(20.dp)),
             )
 
             Text(
-                text = "Configuración inicial",
+                text = "Bienvenido a Bahía",
                 style = MaterialTheme.typography.titleLarge,
                 color = BahiaTextPrimary,
                 textAlign = TextAlign.Center,
@@ -219,7 +216,7 @@ fun FirstLaunchPermissionsDialog(
             )
 
             Text(
-                text = "Activa estos permisos una sola vez para disfrutar Bahía Radio Online sin cortes y con actualizaciones automáticas.",
+                text = "Elige cómo quieres escuchar la radio. Puedes cambiar estos permisos en Ajustes.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = BahiaTextSecondary,
                 textAlign = TextAlign.Center,
@@ -262,7 +259,7 @@ fun FirstLaunchPermissionsDialog(
                 else -> "Permitir segundo plano sin cortes"
             }
 
-            LiquidGlassPillButton(
+            StudioButton(
                 onClick = {
                     when {
                         status.allGranted -> onFinished()
@@ -271,8 +268,6 @@ fun FirstLaunchPermissionsDialog(
                         !status.batteryUnrestricted -> requestBatteryExemption()
                     }
                 },
-                backdrop = backdrop,
-                liquidGlassEnabled = liquidGlassEnabled,
                 tint = if (status.allGranted) Color(0xFF1A7F4B) else BahiaAccentBlue,
                 modifier = Modifier.fillMaxWidth(),
                 contentDescription = primaryLabel,
@@ -325,7 +320,7 @@ private fun PermissionRow(
         Icon(
             imageVector = if (granted) Icons.Rounded.CheckCircle else icon,
             contentDescription = null,
-            tint = if (granted) Color(0xFF25D366) else BahiaAccentBlue,
+            tint = if (granted) Color(0xFF137848) else BahiaAccentBlue,
             modifier = Modifier.size(22.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -343,7 +338,7 @@ private fun PermissionRow(
         Text(
             text = if (granted) "Listo" else "Activar",
             style = MaterialTheme.typography.labelMedium,
-            color = if (granted) Color(0xFF25D366) else BahiaAccentBlue,
+            color = if (granted) Color(0xFF137848) else BahiaAccentBlue,
         )
     }
 }

@@ -63,7 +63,6 @@ import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
 import com.bahiaradio.online.ui.theme.BahiaTextPrimary
 import com.bahiaradio.online.ui.theme.BahiaTextSecondary
-import com.kyant.backdrop.Backdrop
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,8 +74,7 @@ fun SettingsBottomSheet(
     cacheSizeLabel: String,
     cacheStatusMessage: String?,
     appUpdate: AppUpdateUiState,
-    backdrop: Backdrop,
-    onLiquidGlassChanged: (Boolean) -> Unit,
+    onPlayerEffectsChanged: (Boolean) -> Unit,
     onAutoPlayChanged: (Boolean) -> Unit,
     onLiveDjAlertsChanged: (Boolean) -> Unit,
     onStreamPreferenceChanged: (StreamPreference) -> Unit,
@@ -117,10 +115,10 @@ fun SettingsBottomSheet(
             )
 
             AccessibleSwitchRow(
-                title = "Efectos Liquid Glass y fondo dinámico",
-                subtitle = "Desactívalo para alto contraste y ahorro de batería",
-                checked = preferences.liquidGlassEnabled,
-                onCheckedChange = onLiquidGlassChanged,
+                title = "Animación del vinilo y de las ondas",
+                subtitle = "Usa los colores de cada portada durante la reproducción",
+                checked = preferences.playerEffectsEnabled,
+                onCheckedChange = onPlayerEffectsChanged,
             )
 
             AccessibleSwitchRow(
@@ -142,11 +140,9 @@ fun SettingsBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                LiquidGlassPillButton(
+                StudioButton(
                     onClick = onOpenSleepTimer,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = preferences.liquidGlassEnabled,
-                    tint = if (sleepTimer.isActive) BahiaAccentBlue else Color.Unspecified,
+                    tint = if (sleepTimer.isActive) BahiaAccentBlue.copy(alpha = 0.18f) else Color.Unspecified,
                     modifier = Modifier.weight(1f),
                     horizontalPadding = 12.dp,
                     contentDescription = if (sleepTimer.isActive) {
@@ -169,11 +165,9 @@ fun SettingsBottomSheet(
                     )
                 }
 
-                LiquidGlassPillButton(
+                StudioButton(
                     onClick = onOpenRadioAlarm,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = preferences.liquidGlassEnabled,
-                    tint = if (radioAlarm.enabled) BahiaAccentBlue else Color.Unspecified,
+                    tint = if (radioAlarm.enabled) BahiaAccentBlue.copy(alpha = 0.18f) else Color.Unspecified,
                     modifier = Modifier.weight(1f),
                     horizontalPadding = 12.dp,
                     contentDescription = if (radioAlarm.enabled) {
@@ -197,10 +191,8 @@ fun SettingsBottomSheet(
                 }
             }
 
-            LiquidGlassPillButton(
+            StudioButton(
                 onClick = onOpenPermissions,
-                backdrop = backdrop,
-                liquidGlassEnabled = preferences.liquidGlassEnabled,
                 modifier = Modifier.fillMaxWidth(),
                 horizontalPadding = 14.dp,
                 contentDescription = "Revisar permisos de la aplicación",
@@ -241,10 +233,8 @@ fun SettingsBottomSheet(
                 }
 
                 if (onOpenSystemEqualizer != null) {
-                    LiquidGlassPillButton(
+                    StudioButton(
                         onClick = onOpenSystemEqualizer,
-                        backdrop = backdrop,
-                        liquidGlassEnabled = preferences.liquidGlassEnabled,
                         modifier = Modifier.fillMaxWidth(),
                         contentDescription = "Abrir ecualizador avanzado del sistema",
                     ) {
@@ -284,14 +274,12 @@ fun SettingsBottomSheet(
                 }
             }
 
-            LiquidGlassPillButton(
+            StudioButton(
                 onClick = {
                     onReconnect()
                     onDismiss()
                 },
-                backdrop = backdrop,
-                liquidGlassEnabled = preferences.liquidGlassEnabled,
-                tint = BahiaAccentBlue,
+                tint = BahiaAccentBlue.copy(alpha = 0.18f),
                 modifier = Modifier.fillMaxWidth(),
                 contentDescription = "Reconectar transmisión en vivo ahora",
             ) {
@@ -338,10 +326,8 @@ fun SettingsBottomSheet(
                     )
                 }
 
-                LiquidGlassPillButton(
+                StudioButton(
                     onClick = onClearCache,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = preferences.liquidGlassEnabled,
                     modifier = Modifier.fillMaxWidth(),
                     contentDescription = "Limpiar caché de carátulas y datos temporales sin borrar favoritas",
                 ) {
@@ -392,7 +378,7 @@ fun SettingsBottomSheet(
 
                 val availableUpdate = appUpdate.availableUpdate
                 val hasUpdate = availableUpdate != null
-                LiquidGlassPillButton(
+                StudioButton(
                     onClick = {
                         if (hasUpdate) {
                             onOpenAvailableUpdate()
@@ -400,9 +386,7 @@ fun SettingsBottomSheet(
                             onCheckUpdates()
                         }
                     },
-                    backdrop = backdrop,
-                    liquidGlassEnabled = preferences.liquidGlassEnabled,
-                    tint = if (hasUpdate) BahiaAccentBlue else Color.Unspecified,
+                    tint = if (hasUpdate) BahiaAccentBlue.copy(alpha = 0.18f) else Color.Unspecified,
                     modifier = Modifier.fillMaxWidth(),
                     contentDescription = if (availableUpdate != null) {
                         "Descargar nueva versión ${availableUpdate.versionTag}"
@@ -435,10 +419,8 @@ fun SettingsBottomSheet(
                     )
                 }
 
-                LiquidGlassPillButton(
+                StudioButton(
                     onClick = onOpenAbout,
-                    backdrop = backdrop,
-                    liquidGlassEnabled = preferences.liquidGlassEnabled,
                     modifier = Modifier.fillMaxWidth(),
                     contentDescription = "Abrir Acerca de Bahía Radio Online y enlaces oficiales",
                 ) {

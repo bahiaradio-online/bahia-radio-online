@@ -45,14 +45,11 @@ import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
 import com.bahiaradio.online.ui.theme.BahiaTextPrimary
 import com.bahiaradio.online.ui.theme.BahiaTextSecondary
-import com.kyant.backdrop.Backdrop
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SleepTimerBottomSheet(
     status: SleepTimerStatus,
-    liquidGlassEnabled: Boolean,
-    backdrop: Backdrop,
     onSelectMinutes: (Int) -> Unit,
     onSelectEndOfTrack: () -> Unit,
     onCancelTimer: () -> Unit,
@@ -142,13 +139,11 @@ fun SleepTimerBottomSheet(
 
             if (status.isActive) {
                 Spacer(modifier = Modifier.height(4.dp))
-                LiquidGlassPillButton(
+                StudioButton(
                     onClick = {
                         onCancelTimer()
                         onDismiss()
                     },
-                    backdrop = backdrop,
-                    liquidGlassEnabled = liquidGlassEnabled,
                     tint = BahiaLiveRed,
                     modifier = Modifier.fillMaxWidth(),
                     contentDescription = "Cancelar temporizador de apagado",

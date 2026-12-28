@@ -50,7 +50,9 @@ import kotlinx.coroutines.launch
 
 enum class RadioTab(val label: String) {
     LIVE("En vivo"),
-    STATION("Emisora"),
+    STATION("Historial"),
+    FAVORITES("Favoritas"),
+    SCHEDULE("Agenda"),
 }
 
 data class SongRequestUiState(
@@ -226,7 +228,7 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
             favorites = library.favorites,
             programReminders = library.programReminders,
             preferences = prefs,
-            dynamicColors = if (prefs.liquidGlassEnabled) extras.colors else DynamicBackdropColors(),
+            dynamicColors = if (prefs.playerEffectsEnabled) extras.colors else DynamicBackdropColors(),
             cacheSizeLabel = extras.cacheUi.sizeLabel,
             cacheStatusMessage = extras.cacheUi.statusMessage,
             whatIsPlayingAnnouncement = extras.announcement.message,
@@ -809,9 +811,9 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         playerController.reconnect()
     }
 
-    fun setLiquidGlassEnabled(enabled: Boolean) {
+    fun setPlayerEffectsEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            prefsRepo.setLiquidGlassEnabled(enabled)
+            prefsRepo.setPlayerEffectsEnabled(enabled)
         }
     }
 
