@@ -185,6 +185,9 @@ enum class CoverShape(val label: String) {
     SLEEVE("Álbum"), DISC("Disco"), COOKIE("Onda"),
 }
 
+// 2.1.0 stored the four retired video covers at indices 6 through 9.
+internal fun restoredCover(index: Int): Int = index.takeIf { it in 0..5 } ?: 0
+
 data class RadioStyle(
     val color: RadioColor = RadioColor.AUTO,
     val shape: CoverShape = CoverShape.SLEEVE,

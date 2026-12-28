@@ -12,7 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.bahiaradio.online.data.*
@@ -39,13 +41,13 @@ internal fun StyleStudio(style: RadioStyle, change: (RadioStyle) -> Unit) {
         AsyncImage(selected.image, null, thumbnail, contentScale = ContentScale.Crop)
         Column(Modifier.weight(1f)) {
             Text(selected.title, style = title, color = scheme.onPrimaryContainer)
-            Text("Bahía Radio", style = MaterialTheme.typography.labelMedium)
+            Text("Vista previa", style = MaterialTheme.typography.labelMedium)
         }
         Box(Modifier.size(40.dp).background(scheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.PlayArrow, null, tint = scheme.onPrimary)
+            Icon(Icons.Rounded.GraphicEq, null, tint = scheme.onPrimary)
         }
     }
-    Text("Color de la app", style = title, modifier = Modifier.padding(top = 10.dp))
+    Text("Color de la app", style = title, modifier = Modifier.padding(top = 10.dp).semantics { heading() })
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RadioColor.entries.chunked(3).forEach { group ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -69,7 +71,7 @@ internal fun StyleStudio(style: RadioStyle, change: (RadioStyle) -> Unit) {
     if (style.color == RadioColor.AUTO) {
         Text("El azul se adapta a la canción y al tema de Android.", style = MaterialTheme.typography.bodySmall)
     }
-    Text("Forma de la portada", style = title, modifier = Modifier.padding(top = 10.dp))
+    Text("Forma de la portada", style = title, modifier = Modifier.padding(top = 10.dp).semantics { heading() })
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         CoverShape.entries.forEach { frame ->
             val active = frame == style.shape
@@ -86,7 +88,7 @@ internal fun StyleStudio(style: RadioStyle, change: (RadioStyle) -> Unit) {
             }
         }
     }
-    Text("Galería", style = title, modifier = Modifier.padding(top = 10.dp))
+    Text("Galería", style = title, modifier = Modifier.padding(top = 10.dp).semantics { heading() })
     val scroll = rememberLazyListState(index)
     LaunchedEffect(index) {
         if (scroll.layoutInfo.visibleItemsInfo.none { it.index == index }) scroll.scrollToItem(index)
@@ -103,11 +105,10 @@ internal fun StyleStudio(style: RadioStyle, change: (RadioStyle) -> Unit) {
                     .then(if (active) Modifier.border(3.dp, scheme.primary, shape) else Modifier)
                     .padding(5.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
                 Text(item.title, style = MaterialTheme.typography.labelMedium)
-                if (item.loop != null) Text("Animada", color = scheme.primary, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
-    Text("Las portadas animadas se mueven al escuchar la radio con las animaciones activadas.",
+    Text("Elige «Canción actual» para ver la carátula del tema cuando esté disponible.",
         style = MaterialTheme.typography.bodySmall)
     OutlinedButton(onClick = { change(RadioStyle()) }, modifier = Modifier.fillMaxWidth()) {
         Text("Restablecer diseño")

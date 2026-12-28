@@ -138,9 +138,9 @@ fun SongRequestBottomSheet(
                     onValueChange = onQueryChange,
                     modifier = Modifier.weight(1f),
                     singleLine = true,
-                    placeholder = {
+                    label = {
                         Text(
-                            text = "Título o artista…",
+                            text = "Título o artista",
                             color = BahiaTextMuted,
                         )
                     },

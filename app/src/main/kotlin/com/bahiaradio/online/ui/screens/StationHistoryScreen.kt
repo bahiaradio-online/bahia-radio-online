@@ -189,7 +189,7 @@ fun StationHistoryScreen(
                         item {
                             OutlinedTextField(
                                 recentFilter, { recentFilter = it }, Modifier.fillMaxWidth(), singleLine = true,
-                                placeholder = { Text("Buscar en el historial") },
+                                label = { Text("Buscar en el historial") },
                                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                                 trailingIcon = {
                                     if (recentFilter.isNotEmpty()) IconButton({ recentFilter = "" }) {
@@ -284,9 +284,9 @@ fun StationHistoryScreen(
                                     onValueChange = { favoritesFilter = it },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    placeholder = {
+                                    label = {
                                         Text(
-                                            text = "Filtrar favoritas por título o artista…",
+                                            text = "Filtrar favoritas",
                                             color = BahiaTextMuted,
                                         )
                                     },
@@ -646,9 +646,9 @@ private fun ScheduleDayCard(
                                     Icons.Rounded.NotificationsNone
                                 },
                                 contentDescription = if (hasReminder) {
-                                    "Quitar recordatorio de ${slot.title}"
+                                    "Quitar recordatorio de ${slot.title}, ${day.dayName} a las ${slot.startTime}"
                                 } else {
-                                    "Activar recordatorio 10 minutos antes de ${slot.title}"
+                                    "Avisarme 10 minutos antes de ${slot.title}, ${day.dayName} a las ${slot.startTime}"
                                 },
                                 tint = if (hasReminder) accentColor else BahiaTextMuted,
                                 modifier = Modifier.size(21.dp),
@@ -716,11 +716,11 @@ private fun HistoryTrackRow(
                 Box {
                     var expanded by remember { mutableStateOf(false) }
                     IconButton(onClick = { expanded = true }) {
-                        Icon(Icons.Rounded.MoreHoriz, "Opciones de ${track.title}", tint = BahiaTextSecondary)
+                        Icon(Icons.Rounded.MoreHoriz, "Opciones de ${track.title}, de ${track.artist}", tint = BahiaTextSecondary)
                     }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         DropdownMenuItem(
-                            text = { Text("Pedir canción") },
+                            text = { Text("Pedir canción", Modifier.semantics { contentDescription = "Pedir ${track.title}" }) },
                             leadingIcon = { Icon(Icons.Rounded.MusicNote, null) },
                             onClick = {
                                 expanded = false
@@ -728,7 +728,7 @@ private fun HistoryTrackRow(
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("Compartir") },
+                            text = { Text("Compartir", Modifier.semantics { contentDescription = "Compartir ${track.title}" }) },
                             leadingIcon = { Icon(Icons.Rounded.Share, null) },
                             onClick = {
                                 expanded = false
@@ -775,10 +775,10 @@ private fun FavoriteTrackRow(
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalButton(onClick = onRequestThisSong, shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.semantics { contentDescription = "Buscar y pedir ${favorite.title} en la emisora" },
+                    modifier = Modifier.semantics { contentDescription = "Pedir ${favorite.title}, de ${favorite.artist}" },
                     contentPadding = PaddingValues(horizontal = 13.dp)) { Text("Pedir") }
                 IconButton(onClick = onRemove) {
-                    Icon(Icons.Rounded.DeleteOutline, "Quitar ${favorite.title} de favoritas")
+                    Icon(Icons.Rounded.DeleteOutline, "Quitar ${favorite.title}, de ${favorite.artist}, de favoritas")
                 }
             }
         },

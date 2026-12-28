@@ -36,6 +36,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -72,7 +75,8 @@ fun StudioButton(
             if (tint == Color.Unspecified) MaterialTheme.colorScheme.onSecondaryContainer else contentColorFor(fill)),
         contentPadding = PaddingValues(horizontalPadding, 10.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        Row(modifier = if (contentDescription == null) Modifier else Modifier.clearAndSetSemantics {},
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically, content = content)
     }
 }
@@ -93,14 +97,14 @@ fun StudioIconButton(
 }
 
 @Composable
-fun PlayControl(state: RadioUiState, onPlay: () -> Unit, compact: Boolean = false) {
+fun PlayControl(state: RadioUiState, onPlay: () -> Unit, compact: Boolean = false, width: Dp = 108.dp) {
     val active = state.isPlaying || state.isBuffering
     val label = if (active) "Pausar radio" else "Escuchar en vivo"
     val radius by animateDpAsState(if (active && !compact) 22.dp else 44.dp,
         if (state.preferences.playerEffectsEnabled) spring(.55f, 530f) else snap(), label = "Reproducción")
     Button(
         onClick = onPlay,
-        modifier = (if (compact) Modifier.size(50.dp) else Modifier.width(110.dp).height(78.dp))
+        modifier = (if (compact) Modifier.size(50.dp) else Modifier.width(width).height(68.dp))
             .semantics {
                 contentDescription = label
                 stateDescription = when {
@@ -117,7 +121,7 @@ fun PlayControl(state: RadioUiState, onPlay: () -> Unit, compact: Boolean = fals
         shapes = ButtonDefaults.shapes(RoundedCornerShape(radius), RoundedCornerShape(14.dp)),
     ) {
         AnimatedContent(state.isBuffering to active, label = "Reproducción") { (waiting, playing) ->
-            if (waiting) LoadingIndicator(Modifier.size(35.dp), color = LocalContentColor.current)
+            if (waiting) LoadingIndicator(Modifier.size(35.dp).clearAndSetSemantics {}, color = LocalContentColor.current)
             else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null,
                 Modifier.size(if (compact) 30.dp else 43.dp))
         }
@@ -132,12 +136,13 @@ fun RadioNavigation(selectedTab: RadioTab, uiState: RadioUiState, onSelect: (Rad
         enter = if (motion) fadeIn(tween(100)) + slideInVertically(spring(.74f, 580f)) { it / 3 } else EnterTransition.None,
         exit = if (motion) fadeOut(tween(75)) else ExitTransition.None) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 5.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp)).background(BahiaInk).clickable { onSelect(RadioTab.LIVE) }.padding(8.dp),
+            .clip(RoundedCornerShape(28.dp)).background(BahiaInk)
+            .clickable(role = Role.Button, onClickLabel = "Abrir reproductor") { onSelect(RadioTab.LIVE) }.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val fallback = stationPainter(R.drawable.pacifico)
             AsyncImage(uiState.metadata.artworkUrl, null, Modifier.size(50.dp).clip(MaterialShapes.Cookie9Sided.toShape()),
                 placeholder = fallback, error = fallback, fallback = fallback)
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).semantics { contentDescription = "Abrir reproductor, ${current?.displayLine ?: StationConfig.STATION_NAME}" }) {
                 Text(current?.title ?: StationConfig.STATION_NAME, color = Color.White,
                     style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(current?.artist ?: StationConfig.STATION_SLOGAN, color = Color(0xFFC3D6FA),
@@ -183,15 +188,19 @@ fun StationActions(onRequestSong: () -> Unit, onGreeting: () -> Unit) {
             val request = index == 0
             val scheme = MaterialTheme.colorScheme
             Card(onClick = if (request) onRequestSong else onGreeting,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.weight(1f).semantics {
+                    role = Role.Button
+                    contentDescription = if (request) "Pide tu canción. Abrir buscador" else "Envía un saludo por WhatsApp"
+                },
+                shape = if (request) RoundedCornerShape(32.dp, 16.dp, 32.dp, 16.dp)
+                    else RoundedCornerShape(16.dp, 32.dp, 16.dp, 32.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = if (request) scheme.primaryContainer else scheme.tertiaryContainer,
                     contentColor = if (request) scheme.onPrimaryContainer else scheme.onTertiaryContainer,
                 )) {
                 Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Icon(if (request) Icons.Rounded.LibraryMusic else Icons.Rounded.Mic, null, Modifier.size(27.dp))
+                        SignalBadge(if (request) Icons.Rounded.LibraryMusic else Icons.Rounded.Mic, request, Modifier.size(36.dp))
                         Icon(Icons.Rounded.ArrowOutward, null, Modifier.size(19.dp))
                     }
                     Text(label, style = MaterialTheme.typography.titleMedium)
@@ -217,6 +226,7 @@ fun <T> ChoiceMenu(
     ) {
         options.forEach { item ->
             DropdownMenuItem(
+                modifier = Modifier.semantics { selected = current == item; role = Role.RadioButton },
                 text = {
                     Column(Modifier.padding(vertical = 8.dp)) {
                         Text(title(item), style = MaterialTheme.typography.titleMedium,
@@ -224,7 +234,7 @@ fun <T> ChoiceMenu(
                         Text(description(item), style = MaterialTheme.typography.bodyMedium, color = BahiaTextSecondary)
                     }
                 },
-                trailingIcon = { if (current == item) Icon(Icons.Rounded.Check, "Seleccionado", tint = BahiaAccent) },
+                trailingIcon = { if (current == item) Icon(Icons.Rounded.Check, null, tint = BahiaAccent) },
                 onClick = { select(item); dismiss() },
             )
         }

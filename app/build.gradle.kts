@@ -27,8 +27,8 @@ android {
     applicationId = "com.bahiaradio.online"
     minSdk = 26
     targetSdk = 36
-    versionCode = 12
-    versionName = "2.1.0"
+    versionCode = 13
+    versionName = "2.1.1"
   }
 
   signingConfigs {
@@ -113,7 +113,6 @@ dependencies {
   implementation(libs.androidx.media3.exoplayer.hls)
   implementation(libs.androidx.media3.session)
   implementation(libs.androidx.media3.common)
-  implementation(libs.androidx.media3.ui.compose)
 
   // Artwork, Dynamic Palette, Preferences, Networking
   implementation(libs.coil.compose)

@@ -20,7 +20,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.bahiaradio.online.ui.theme.BahiaBackground
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -133,11 +133,13 @@ fun SettingsBottomSheet(
             val toggle = { key: String -> open = if (key == open) "" else key }
             Text("Ajustes", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StudioButton(onOpenSleepTimer, Modifier.weight(1f), horizontalPadding = 8.dp) {
+                StudioButton(onOpenSleepTimer, Modifier.weight(1f), horizontalPadding = 8.dp,
+                    contentDescription = if (sleepTimer.isActive) "Temporizador de apagado activo" else "Configurar temporizador de apagado") {
                     Icon(Icons.Rounded.Bedtime, null, Modifier.size(18.dp))
                     Text(if (sleepTimer.isActive) sleepTimer.formattedBadge() else "Temporizador", style = MaterialTheme.typography.labelMedium)
                 }
-                StudioButton(onOpenRadioAlarm, Modifier.weight(1f), horizontalPadding = 8.dp) {
+                StudioButton(onOpenRadioAlarm, Modifier.weight(1f), horizontalPadding = 8.dp,
+                    contentDescription = if (radioAlarm.enabled) "Despertador activo a las ${radioAlarm.formattedTime()}" else "Configurar despertador") {
                     Icon(Icons.Rounded.Alarm, null, Modifier.size(18.dp))
                     Text(if (radioAlarm.enabled) radioAlarm.formattedTime() else "Despertador", style = MaterialTheme.typography.labelMedium)
                 }
@@ -225,7 +227,7 @@ private fun SettingGroup(
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(BahiaBackground)) {
         androidx.compose.material3.ListItem(
             onClick = toggle,
-            modifier = Modifier.semantics { stateDescription = if (expanded) "Abierto" else "Cerrado" },
+            modifier = Modifier.semantics { role = Role.Button; stateDescription = if (expanded) "Sección expandida" else "Sección contraída" },
             leadingContent = { SignalBadge(icon, expanded) },
             supportingContent = { Text(value) },
             trailingContent = { Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.rotate(angle)) },
@@ -272,7 +274,7 @@ private fun AccessibleSwitchRow(
                 role = Role.Switch
                 stateDescription = if (checked) "Activado" else "Desactivado"
             }
-            .clickable { onCheckedChange(!checked) }
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -293,8 +295,8 @@ private fun AccessibleSwitchRow(
             checked = checked,
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = BahiaAction,
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                checkedTrackColor = BahiaAccent,
                 uncheckedThumbColor = BahiaTextSecondary,
                 uncheckedTrackColor = BahiaSurfaceElevated,
             ),

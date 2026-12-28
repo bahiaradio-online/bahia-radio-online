@@ -22,9 +22,10 @@ Plan de evolución de la aplicación oficial de **Bahía Radio Online** (*Siempr
 - **v1.6.0** · Temas claro, oscuro y del sistema, animación de la barra inferior y nueva vista previa de enlaces.
 - **v2.0.0** · Adopción de Material 3 Expressive en Android y Material Web en el sitio. Rediseño del reproductor, las listas, los controles y los ajustes.
 - **v2.1.0** · Identidad Pacífico, mayor espacio entre controles y nueva sección Personalización con seis opciones de color, tres marcos y diez portadas. Cuatro portadas animadas locales con Media3 UI Compose y vista fija en pausa. El sitio comparte logo, portada y banner.
+- **v2.1.1** · Optimización en general.
 
 ## Comprobaciones para las próximas versiones
 
 - Probar actualización sobre la instalación anterior y conservación del diseño, las favoritas y los recordatorios.
 - Revisar TalkBack, tamaños de letra grandes, orientación horizontal y ahorro de energía en teléfonos de distintas gamas.
-- Medir el uso de batería del modo animado y conservar la posibilidad de desactivar el movimiento.
+- Vigilar el tamaño del APK y comprobar el modo de movimiento reducido.

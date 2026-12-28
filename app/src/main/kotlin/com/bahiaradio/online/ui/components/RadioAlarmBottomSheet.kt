@@ -5,6 +5,7 @@ import com.bahiaradio.online.ui.theme.BahiaAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -140,7 +141,7 @@ fun RadioAlarmBottomSheet(
                         role = Role.Switch
                         stateDescription = if (enabled) "Activado" else "Desactivado"
                     }
-                    .clickable { enabled = !enabled }
+                    .toggleable(value = enabled, role = Role.Switch) { enabled = it }
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -300,12 +301,13 @@ private fun TimeStepperColumn(
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.08f))
                     .semantics {
                         role = Role.Button
                         contentDescription = "Disminuir $label"
+                        stateDescription = valueText
                     }
                     .clickable(onClick = onDecrement),
                 contentAlignment = Alignment.Center,
@@ -331,12 +333,13 @@ private fun TimeStepperColumn(
 
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.08f))
                     .semantics {
                         role = Role.Button
                         contentDescription = "Aumentar $label"
+                        stateDescription = valueText
                     }
                     .clickable(onClick = onIncrement),
                 contentAlignment = Alignment.Center,

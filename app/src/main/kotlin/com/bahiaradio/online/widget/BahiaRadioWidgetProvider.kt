@@ -138,6 +138,7 @@ class BahiaRadioWidgetProvider : AppWidgetProvider() {
         } else {
             R.drawable.ic_widget_play
         }
+        views.setContentDescription(R.id.widget_artwork, "Abrir Bahía Radio")
         views.setImageViewResource(R.id.widget_play_button, playIconRes)
         views.setContentDescription(
             R.id.widget_play_button,
@@ -149,7 +150,7 @@ class BahiaRadioWidgetProvider : AppWidgetProvider() {
         )
         views.setContentDescription(
             R.id.widget_info_container,
-            "$statusBadge. $title, $artist. Toca para abrir Bahía Radio Online",
+            "Abrir reproductor. $title, $artist. $statusBadge",
         )
 
         val openAppIntent = Intent(context, MainActivity::class.java).apply {

@@ -52,7 +52,7 @@ class UserPreferencesRepository(private val context: Context) {
             style = RadioStyle(
                 color = RadioColor.entries.firstOrNull { it.name == prefs[Keys.COLOR] } ?: RadioColor.AUTO,
                 shape = CoverShape.entries.firstOrNull { it.name == prefs[Keys.FRAME] } ?: CoverShape.SLEEVE,
-                cover = prefs[Keys.COVER] ?: context.getSharedPreferences("art", 0).getInt("cover", 0),
+                cover = restoredCover(prefs[Keys.COVER] ?: context.getSharedPreferences("art", 0).getInt("cover", 0)),
             ),
             theme = AppTheme.entries.firstOrNull { it.name == prefs[Keys.THEME] } ?: AppTheme.SYSTEM,
             playerEffectsEnabled = prefs[Keys.LIQUID_GLASS_ENABLED] ?: true,

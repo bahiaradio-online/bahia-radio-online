@@ -10,7 +10,7 @@ Documento de contexto técnico, visual y de producto para continuar el desarroll
 - **Application ID / Namespace:** `com.bahiaradio.online`
 - **Repositorio público:** `https://github.com/bahiaradio-online/bahia-radio-online`
 - **Enlace inteligente / GitHub Pages:** `https://bahiaradio-online.github.io/envivo` (verificación raíz en `bahiaradio-online/bahiaradio-online.github.io/.well-known/assetlinks.json`)
-- **Versión actual:** `v2.1.0` (`versionCode = 12`, Release firmado vía GitHub Actions en GitHub Releases)
+- **Versión actual:** `v2.1.1` (`versionCode = 13`, Release firmado vía GitHub Actions en GitHub Releases)
 - **Plan de evolución:** ver `ROADMAP.md`
 - **Convención de commits:** escribir **siempre los mensajes de commit en español**.
 - **Público objetivo y criterio de UI:**
@@ -55,8 +55,8 @@ La emisora opera sobre **Broadcast One v0.84.3** (ForceLatinRadio). Todos los en
    - `StyleStudio` edita `RadioStyle` en Ajustes → Personalización. DataStore guarda `accent`, `cover_shape` y `cover`. La primera lectura admite la portada elegida en las preferencias anteriores. Mantén estables los índices de `gallery`. El índice 3 corresponde a la canción actual.
    - El original del logo está en `assets/bahia_radio_logo.svg`. Sincroniza los recursos Android y el SVG del sitio web al modificarlo.
 2. **Controles y movimiento**
-   - Las portadas animadas están en `res/raw/loop0.mp4` a `loop3.mp4`. Son bucles H.264 de 14 segundos a 24 fps, sin audio. `SilentLoop` usa Media3 UI Compose y libera su reproductor de vídeo al perder el primer plano. La radio sigue a cargo del servicio de audio.
-   - Verifica en un dispositivo el paso entre vista normal e inmersiva, las interrupciones, la reproducción en segundo plano y la desactivación de animaciones. Comprueba que aparecen las imágenes de reserva si el dispositivo no admite el vídeo.
+   - La galería conserva los índices 0 a 5. Al leer las preferencias, `restoredCover` convierte los índices retirados o desconocidos en 0 (Pacífico). Se conservan el marco y la paleta.
+   - La barra flotante agrupa cinco acciones. Verifica con TalkBack que se pueda activar cada una y que los controles con menú anuncien la selección actual. Mantén un solo foco para ampliar la portada y etiquetas independientes para cambiarla.
    - Conservar las áreas táctiles y la opción Animaciones de los ajustes del reproductor.
 3. **Accesibilidad TalkBack:**
    - Botón central Play/Pause con `contentDescription` y `stateDescription` explícitos.

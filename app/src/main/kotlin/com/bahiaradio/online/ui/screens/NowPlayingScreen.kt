@@ -27,6 +27,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
@@ -82,7 +87,7 @@ fun NowPlayingScreen(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
-        val side = minOf(maxWidth - 44.dp, (maxHeight * .40f).coerceIn(212.dp, 410.dp))
+        val side = minOf(maxWidth - 44.dp, (maxHeight * .39f).coerceIn(212.dp, 410.dp))
         val space = if (maxHeight < 620.dp) 14.dp else 22.dp
         Column(
             Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState())
@@ -95,11 +100,14 @@ fun NowPlayingScreen(
                 Text("Bahía Radio", fontFamily = BahiaFont, fontWeight = FontWeight.Bold,
                     fontSize = 22.sp, letterSpacing = (-1).sp, color = BahiaTextPrimary,
                     modifier = Modifier.weight(1f))
-                FilledTonalIconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Tune, "Ajustes") }
+                IconButton(onClick = onAnnounceWhatIsPlaying, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.Rounded.GraphicEq, "Anunciar qué está sonando", tint = BahiaAccent)
+                }
+                FilledTonalIconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Tune, "Ajustes y personalización") }
                 Spacer(Modifier.width(6.dp))
                 Box {
                     FilledTonalIconButton(onClick = { more = true }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.MoreHoriz, "Más opciones")
+                        Icon(Icons.Rounded.MoreHoriz, "Más opciones de la radio")
                     }
                     DropdownMenu(expanded = more, onDismissRequest = { more = false },
                         shape = RoundedCornerShape(24.dp), containerColor = BahiaSurface) {
@@ -117,17 +125,28 @@ fun NowPlayingScreen(
             Spacer(Modifier.height(space))
             Box(Modifier.padding(horizontal = 22.dp)) {
                 CoverDeck(cover, side, { onStyle(style.copy(cover = it)) }, { focus = true },
-                    metadata.artworkUrl, effects, uiState.isPlaying && !focus && !uiState.isSettingsOpen,
+                    metadata.artworkUrl, effects,
                     frame = style.shape) {
                     FilledTonalButton(onClick = { signal = true }, shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.widthIn(max = (this@BoxWithConstraints.maxWidth - 136.dp).coerceAtMost(310.dp))
+                            .semantics {
+                                contentDescription = "Cambiar señal de audio"
+                                stateDescription = (if (metadata.isOnline) "En vivo" else "Sin señal") +
+                                    ", " + uiState.activeStream.label
+                            },
                         colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color(0xCC0E172B), contentColor = Color.White),
                         contentPadding = PaddingValues(horizontal = 14.dp)) {
-                        Icon(Icons.Rounded.Sensors, null, Modifier.size(18.dp), tint = Color(0xFFFFC453))
-                        Spacer(Modifier.width(7.dp))
-                        Text(if (metadata.isOnline) "En vivo" else "Sin señal", style = MaterialTheme.typography.labelLarge)
-                        Text("  ·  ", color = Color.LightGray)
-                        Text(uiState.activeStream.label, style = MaterialTheme.typography.labelMedium)
-                        Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(17.dp))
+                        Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Sensors, null, Modifier.size(18.dp), tint = Color(0xFFFFC453))
+                            Spacer(Modifier.width(7.dp))
+                            if (!metadata.isOnline || this@BoxWithConstraints.maxWidth >= 380.dp &&
+                                androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.1f) {
+                                Text(if (metadata.isOnline) "En vivo · " else "Sin señal", style = MaterialTheme.typography.labelLarge)
+                            }
+                            if (metadata.isOnline) Text(uiState.activeStream.label, style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(17.dp))
+                        }
                     }
                     ChoiceMenu(signal, { signal = false }, StreamPreference.entries, uiState.preferences.streamPreference,
                         { it.label }, { it.description }, onStream)
@@ -155,27 +174,58 @@ fun NowPlayingScreen(
             LiveWaveformBar(metadata.elapsedSeconds, metadata.durationSeconds, metadata.fetchedAtElapsedRealtimeMs,
                 uiState.isPlaying && effects, BahiaAccent, Modifier.padding(horizontal = 34.dp))
             Spacer(Modifier.height(space))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = if (this@BoxWithConstraints.maxWidth < 360.dp) 0.dp else 14.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
+            val controlsWidth = minOf(this@BoxWithConstraints.maxWidth - if (this@BoxWithConstraints.maxWidth < 360.dp) 16.dp else 36.dp, 420.dp)
+            val playWidth = (controlsWidth - 220.dp).coerceIn(64.dp, 108.dp)
+            HorizontalFloatingToolbar(
+                expanded = true,
+                modifier = Modifier.semantics { isTraversalGroup = true },
+                expandedShadowElevation = 3.dp,
+                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                    toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                contentPadding = PaddingValues(8.dp),
             ) {
-                FilledTonalIconButton(onClick = onOpenSleepTimer, shapes = IconButtonDefaults.shapes()) {
-                    Icon(Icons.Rounded.Bedtime, "Temporizador", tint = if (uiState.sleepTimer.isActive) BahiaAccent else BahiaTextSecondary)
-                }
-                FilledTonalIconToggleButton(checked = uiState.isCurrentTrackFavorite,
-                    onCheckedChange = { onToggleFavorite() }, enabled = metadata.currentTrack != null) {
-                    AnimatedContent(uiState.isCurrentTrackFavorite, label = "Favorita") {
-                        Icon(if (it) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            if (it) "Quitar de favoritas" else "Guardar en favoritas", Modifier.size(27.dp),
-                            tint = if (it) BahiaAccent else BahiaTextPrimary)
+                Row(Modifier.width(controlsWidth - 16.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onOpenSleepTimer, shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.semantics {
+                            stateDescription = if (uiState.sleepTimer.isActive) "Activo" else "Desactivado"
+                        }) {
+                        Icon(Icons.Rounded.Bedtime, "Temporizador de apagado",
+                            tint = if (uiState.sleepTimer.isActive) BahiaAccent else BahiaTextSecondary)
                     }
-                }
-                PlayControl(uiState, onTogglePlayPause)
-                FilledTonalIconButton(onClick = onShare, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Share, "Compartir") }
-                Box {
-                    FilledTonalIconButton(onClick = { profiles = true }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Equalizer, "Perfil de sonido", tint = BahiaTextSecondary) }
-                    ChoiceMenu(profiles, { profiles = false }, AudioProfile.entries, uiState.preferences.audioProfile,
-                        { it.label }, { it.description }, onProfile)
+                    val saved = uiState.isCurrentTrackFavorite
+                    val track = metadata.currentTrack
+                    IconToggleButton(checked = saved,
+                        onCheckedChange = { onToggleFavorite() }, enabled = track != null,
+                        modifier = Modifier.semantics {
+                            contentDescription = when {
+                                track == null -> "Guardar en favoritas"
+                                saved -> "Quitar ${track.title} de favoritas"
+                                else -> "Guardar ${track.title} en favoritas"
+                            }
+                            stateDescription = when {
+                                track == null -> "Esperando datos de la canción"
+                                saved -> "Guardada"
+                                else -> "Sin guardar"
+                            }
+                        }) {
+                        AnimatedContent(saved, label = "Favorita") {
+                            Icon(if (it) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                null, Modifier.size(27.dp), tint = if (it) BahiaAccent else LocalContentColor.current)
+                        }
+                    }
+                    PlayControl(uiState, onTogglePlayPause, width = playWidth)
+                    IconButton(onClick = onShare, shapes = IconButtonDefaults.shapes()) {
+                        Icon(Icons.Rounded.Share, "Compartir Bahía Radio en vivo")
+                    }
+                    Box {
+                        IconButton(onClick = { profiles = true }, shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.semantics { stateDescription = uiState.preferences.audioProfile.label }) {
+                            Icon(Icons.Rounded.Equalizer, "Cambiar perfil de sonido", tint = BahiaTextSecondary)
+                        }
+                        ChoiceMenu(profiles, { profiles = false }, AudioProfile.entries, uiState.preferences.audioProfile,
+                            { it.label }, { it.description }, onProfile)
+                    }
                 }
             }
             Column(Modifier.padding(horizontal = 20.dp).animateContentSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -194,7 +244,7 @@ fun NowPlayingScreen(
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Spacer(Modifier.height(space + 9.dp))
+                Spacer(Modifier.height(space + 4.dp))
                 StationActions(onRequestSong) {
                     onOpenUrl(StationConfig.buildWhatsAppGreetingUrl(metadata.currentTrack?.displayLine))
                 }
@@ -203,12 +253,12 @@ fun NowPlayingScreen(
     }
     if (focus) {
         Dialog(onDismissRequest = { focus = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
-                CoverArt(cover, metadata.artworkUrl, effects && uiState.isPlaying)
+            Box(Modifier.fillMaxSize().background(Color.Black).semantics { paneTitle = "Reproductor a pantalla completa" }) {
+                CoverArt(cover, metadata.artworkUrl)
                 Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(0.3f),
                     Color.Transparent, Color.Black.copy(0.95f)))).padding(22.dp)) {
                     IconButton(onClick = { focus = false }, modifier = Modifier.background(Color.Black.copy(0.42f), CircleShape)) {
-                        Icon(Icons.Rounded.KeyboardArrowDown, "Minimizar", tint = Color.White)
+                        Icon(Icons.Rounded.KeyboardArrowDown, "Salir de pantalla completa", tint = Color.White)
                     }
                     Spacer(Modifier.weight(1f))
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(BahiaInk.copy(.92f)).padding(18.dp)) {
@@ -220,7 +270,7 @@ fun NowPlayingScreen(
                         PlayControl(uiState, onTogglePlayPause, compact = true)
                         LiveWaveformBar(metadata.elapsedSeconds, metadata.durationSeconds, metadata.fetchedAtElapsedRealtimeMs,
                             uiState.isPlaying && effects, Color.White, Modifier.weight(1f))
-                        IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, "Compartir", tint = Color.White) }
+                        IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, "Compartir Bahía Radio en vivo", tint = Color.White) }
                     }
                     }
                 }
