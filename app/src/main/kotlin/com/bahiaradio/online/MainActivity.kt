@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
                     else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
-            BahiaRadioTheme(dark, state.dynamicColors.accent.takeIf { state.metadata.artworkUrl != null }) {
+            BahiaRadioTheme(dark, state.dynamicColors.accent.takeIf { state.metadata.artworkUrl != null }, state.preferences.style.color) {
                 StationImages { BahiaRadioApp(viewModel = radioViewModel, uiState = state) }
             }
         }
@@ -199,6 +199,7 @@ private fun BahiaRadioApp(
                             onStream = viewModel::setStreamPreference,
                             onProfile = viewModel::setAudioProfile,
                             onAlarm = viewModel::openRadioAlarm,
+                            onStyle = viewModel::setStyle,
                         )
 
                         else -> StationHistoryScreen(
@@ -243,6 +244,7 @@ private fun BahiaRadioApp(
                 cacheStatusMessage = uiState.cacheStatusMessage,
                 appUpdate = uiState.appUpdate,
                 onThemeChanged = viewModel::setTheme,
+                onStyle = viewModel::setStyle,
                 onPlayerEffectsChanged = viewModel::setPlayerEffectsEnabled,
                 onAutoPlayChanged = viewModel::setAutoPlayOnStart,
                 onLiveDjAlertsChanged = viewModel::setLiveDjAlertsEnabled,

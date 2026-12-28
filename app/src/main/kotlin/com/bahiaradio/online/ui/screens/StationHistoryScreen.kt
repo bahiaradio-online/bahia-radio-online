@@ -156,12 +156,12 @@ fun StationHistoryScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
+                start = 21.dp,
+                end = 21.dp,
+                top = 20.dp,
                 bottom = 28.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
                 Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -697,7 +697,7 @@ private fun HistoryTrackRow(
         modifier = modifier.fillMaxWidth(),
         shapes = ListItemDefaults.segmentedShapes(number - 1, count),
         colors = ListItemDefaults.segmentedColors(containerColor = rowBg),
-        contentPadding = PaddingValues(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        contentPadding = PaddingValues(start = 10.dp, end = 4.dp, top = 13.dp, bottom = 13.dp),
         leadingContent = {
             if (isCurrentlyPlaying) {
                 SignalBadge(Icons.Rounded.GraphicEq, active = true,
@@ -769,7 +769,7 @@ private fun FavoriteTrackRow(
     SegmentedListItem(
         modifier = modifier,
         shapes = ListItemDefaults.segmentedShapes(index, count),
-        contentPadding = PaddingValues(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        contentPadding = PaddingValues(start = 10.dp, end = 4.dp, top = 13.dp, bottom = 13.dp),
         leadingContent = { SignalBadge(Icons.Rounded.Favorite, active = true) },
         supportingContent = { Text(favorite.artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingContent = {

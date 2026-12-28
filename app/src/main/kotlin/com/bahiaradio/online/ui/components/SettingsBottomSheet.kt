@@ -3,6 +3,8 @@ package com.bahiaradio.online.ui.components
 
 import com.bahiaradio.online.ui.theme.BahiaAction
 import com.bahiaradio.online.data.AppTheme
+import com.bahiaradio.online.data.RadioStyle
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -92,6 +94,7 @@ fun SettingsBottomSheet(
     cacheSizeLabel: String,
     cacheStatusMessage: String?,
     appUpdate: AppUpdateUiState,
+    onStyle: (RadioStyle) -> Unit,
     onThemeChanged: (AppTheme) -> Unit,
     onPlayerEffectsChanged: (Boolean) -> Unit,
     onAutoPlayChanged: (Boolean) -> Unit,
@@ -140,6 +143,11 @@ fun SettingsBottomSheet(
                 }
             }
 
+            val style = preferences.style
+            SettingGroup("Personalización", "${style.color.label} · ${style.shape.label}", Icons.Rounded.Palette,
+                open == "style", { toggle("style") }) {
+                StyleStudio(style, onStyle)
+            }
             SettingGroup("Apariencia", preferences.theme.label, Icons.Rounded.DarkMode,
                 open == "theme", { toggle("theme") }) {
                 AppTheme.entries.forEach { theme ->

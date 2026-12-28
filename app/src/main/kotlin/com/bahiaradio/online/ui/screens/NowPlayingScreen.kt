@@ -59,12 +59,12 @@ fun NowPlayingScreen(
     onStream: (StreamPreference) -> Unit,
     onProfile: (AudioProfile) -> Unit,
     onAlarm: () -> Unit,
+    onStyle: (RadioStyle) -> Unit,
 ) {
     val metadata = uiState.metadata
     val view = LocalView.current
-    val context = view.context
-    val artPrefs = remember(context) { context.getSharedPreferences("art", 0) }
-    var cover by rememberSaveable { mutableIntStateOf(artPrefs.getInt("cover", 0)) }
+    val style = uiState.preferences.style
+    val cover = style.cover.takeIf { it in gallery.indices } ?: 0
     var focus by rememberSaveable { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
     var signal by remember { mutableStateOf(false) }
@@ -82,20 +82,21 @@ fun NowPlayingScreen(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
-        val side = minOf(maxWidth * 0.59f, (maxHeight * 0.30f).coerceIn(143.dp, 290.dp))
-        val space = if (maxHeight < 620.dp) 8.dp else 14.dp
+        val side = minOf(maxWidth - 44.dp, (maxHeight * .40f).coerceIn(212.dp, 410.dp))
+        val space = if (maxHeight < 620.dp) 14.dp else 22.dp
         Column(
             Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp),
+                .padding(top = 14.dp, bottom = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_bahia_logo), null, Modifier.size(36.dp), tint = BahiaAccent)
-                Spacer(Modifier.width(8.dp))
+            Row(Modifier.padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.ic_bahia_logo), null, Modifier.size(42.dp))
+                Spacer(Modifier.width(11.dp))
                 Text("Bahía Radio", fontFamily = BahiaFont, fontWeight = FontWeight.Bold,
                     fontSize = 22.sp, letterSpacing = (-1).sp, color = BahiaTextPrimary,
                     modifier = Modifier.weight(1f))
                 FilledTonalIconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Tune, "Ajustes") }
+                Spacer(Modifier.width(6.dp))
                 Box {
                     FilledTonalIconButton(onClick = { more = true }, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.MoreHoriz, "Más opciones")
@@ -114,55 +115,48 @@ fun NowPlayingScreen(
                 }
             }
             Spacer(Modifier.height(space))
-            Box(Modifier.padding(horizontal = 16.dp)) {
-                CoverDeck(cover, side, {
-                    cover = it
-                    artPrefs.edit().putInt("cover", it).apply()
-                }, { focus = true }, metadata.artworkUrl, effects, uiState.isPlaying,
-                    halo = androidx.compose.ui.graphics.lerp(BahiaAction, BahiaAccent, .22f))
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.background(Color(0xFFD5F790), CircleShape).padding(horizontal = 12.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Rounded.Sensors, null, Modifier.size(18.dp), tint = BahiaInk)
-                    Text(if (metadata.isOnline) "En vivo" else "Sin señal", color = BahiaInk,
-                        style = MaterialTheme.typography.labelLarge)
-                }
-                Box {
+            Box(Modifier.padding(horizontal = 22.dp)) {
+                CoverDeck(cover, side, { onStyle(style.copy(cover = it)) }, { focus = true },
+                    metadata.artworkUrl, effects, uiState.isPlaying && !focus && !uiState.isSettingsOpen,
+                    frame = style.shape) {
                     FilledTonalButton(onClick = { signal = true }, shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
-                        Text(uiState.activeStream.label, style = MaterialTheme.typography.labelLarge)
-                        Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(18.dp))
+                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color(0xCC0E172B), contentColor = Color.White),
+                        contentPadding = PaddingValues(horizontal = 14.dp)) {
+                        Icon(Icons.Rounded.Sensors, null, Modifier.size(18.dp), tint = Color(0xFFFFC453))
+                        Spacer(Modifier.width(7.dp))
+                        Text(if (metadata.isOnline) "En vivo" else "Sin señal", style = MaterialTheme.typography.labelLarge)
+                        Text("  ·  ", color = Color.LightGray)
+                        Text(uiState.activeStream.label, style = MaterialTheme.typography.labelMedium)
+                        Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(17.dp))
                     }
                     ChoiceMenu(signal, { signal = false }, StreamPreference.entries, uiState.preferences.streamPreference,
                         { it.label }, { it.description }, onStream)
                 }
             }
+            Spacer(Modifier.height(space))
             if (metadata.djName.isNotBlank()) {
                 Text("En cabina · ${metadata.djName}", style = MaterialTheme.typography.labelLarge, color = BahiaAccent)
             }
             Spacer(Modifier.height(3.dp))
             AnimatedContent(title to artist, label = "Pista") { (song, singer) ->
-                Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).semantics(mergeDescendants = true) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).semantics(mergeDescendants = true) {
                     heading()
                     liveRegion = LiveRegionMode.Polite
-                }) {
+                }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(song, style = MaterialTheme.typography.headlineLarge,
-                        fontSize = if (song.length > 22) 26.sp else 33.sp,
-                        letterSpacing = (-1.3).sp, textAlign = TextAlign.Start, color = BahiaTextPrimary)
+                        fontSize = if (song.length > 22) 27.sp else 32.sp,
+                        letterSpacing = (-1.3).sp, textAlign = TextAlign.Center, color = BahiaTextPrimary)
                     Spacer(Modifier.height(5.dp))
-                    Text(singer, style = MaterialTheme.typography.bodyLarge, fontSize = 17.sp,
-                        color = BahiaTextSecondary, textAlign = TextAlign.Start)
+                    Text(singer, style = MaterialTheme.typography.bodyLarge, fontSize = 18.sp,
+                        color = BahiaTextSecondary, textAlign = TextAlign.Center)
                 }
             }
             Spacer(Modifier.height(space))
             LiveWaveformBar(metadata.elapsedSeconds, metadata.durationSeconds, metadata.fetchedAtElapsedRealtimeMs,
-                uiState.isPlaying && effects, BahiaAccent, Modifier.padding(horizontal = 24.dp))
+                uiState.isPlaying && effects, BahiaAccent, Modifier.padding(horizontal = 34.dp))
             Spacer(Modifier.height(space))
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+                Modifier.fillMaxWidth().padding(horizontal = if (this@BoxWithConstraints.maxWidth < 360.dp) 0.dp else 14.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
             ) {
                 FilledTonalIconButton(onClick = onOpenSleepTimer, shapes = IconButtonDefaults.shapes()) {
@@ -189,7 +183,7 @@ fun NowPlayingScreen(
                     uiState.sleepTimer.takeIf { it.isActive }?.let { "Temporizador · ${it.formattedBadge()}" }
                 ).forEach {
                     Text(it, style = MaterialTheme.typography.labelLarge, color = BahiaAccent,
-                        textAlign = TextAlign.Start, modifier = Modifier.padding(top = 10.dp))
+                        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
                 }
                 metadata.nextTrack?.let { next ->
                     Row(Modifier.padding(top = space), verticalAlignment = Alignment.CenterVertically,
@@ -200,7 +194,7 @@ fun NowPlayingScreen(
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Spacer(Modifier.height(space + 3.dp))
+                Spacer(Modifier.height(space + 9.dp))
                 StationActions(onRequestSong) {
                     onOpenUrl(StationConfig.buildWhatsAppGreetingUrl(metadata.currentTrack?.displayLine))
                 }
@@ -210,9 +204,7 @@ fun NowPlayingScreen(
     if (focus) {
         Dialog(onDismissRequest = { focus = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
-                val fallback = stationPainter(stationCovers[cover])
-                AsyncImage(metadata.artworkUrl.takeIf { cover == 3 }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
-                    fallback = fallback, error = fallback, placeholder = fallback)
+                CoverArt(cover, metadata.artworkUrl, effects && uiState.isPlaying)
                 Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(0.3f),
                     Color.Transparent, Color.Black.copy(0.95f)))).padding(22.dp)) {
                     IconButton(onClick = { focus = false }, modifier = Modifier.background(Color.Black.copy(0.42f), CircleShape)) {

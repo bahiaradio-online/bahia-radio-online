@@ -100,7 +100,7 @@ fun PlayControl(state: RadioUiState, onPlay: () -> Unit, compact: Boolean = fals
         if (state.preferences.playerEffectsEnabled) spring(.55f, 530f) else snap(), label = "Reproducción")
     Button(
         onClick = onPlay,
-        modifier = (if (compact) Modifier.size(50.dp) else Modifier.width(108.dp).height(70.dp))
+        modifier = (if (compact) Modifier.size(50.dp) else Modifier.width(110.dp).height(78.dp))
             .semantics {
                 contentDescription = label
                 stateDescription = when {
@@ -111,7 +111,7 @@ fun PlayControl(state: RadioUiState, onPlay: () -> Unit, compact: Boolean = fals
             },
         contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (compact) Color(0xFFD5F790) else BahiaAccent,
+            containerColor = if (compact) Color(0xFFFFC453) else BahiaAccent,
             contentColor = if (compact) BahiaInk else MaterialTheme.colorScheme.onPrimary,
         ),
         shapes = ButtonDefaults.shapes(RoundedCornerShape(radius), RoundedCornerShape(14.dp)),
@@ -134,7 +134,7 @@ fun RadioNavigation(selectedTab: RadioTab, uiState: RadioUiState, onSelect: (Rad
         Row(Modifier.padding(horizontal = 12.dp, vertical = 5.dp).fillMaxWidth()
             .clip(RoundedCornerShape(28.dp)).background(BahiaInk).clickable { onSelect(RadioTab.LIVE) }.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val fallback = stationPainter(R.drawable.cover0)
+            val fallback = stationPainter(R.drawable.pacifico)
             AsyncImage(uiState.metadata.artworkUrl, null, Modifier.size(50.dp).clip(MaterialShapes.Cookie9Sided.toShape()),
                 placeholder = fallback, error = fallback, fallback = fallback)
             Column(Modifier.weight(1f)) {
@@ -178,7 +178,7 @@ fun RadioNavigation(selectedTab: RadioTab, uiState: RadioUiState, onSelect: (Rad
 
 @Composable
 fun StationActions(onRequestSong: () -> Unit, onGreeting: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         listOf("Pide tu canción", "Envía un saludo").forEachIndexed { index, label ->
             val request = index == 0
             val scheme = MaterialTheme.colorScheme
@@ -189,7 +189,7 @@ fun StationActions(onRequestSong: () -> Unit, onGreeting: () -> Unit) {
                     containerColor = if (request) scheme.primaryContainer else scheme.tertiaryContainer,
                     contentColor = if (request) scheme.onPrimaryContainer else scheme.onTertiaryContainer,
                 )) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Icon(if (request) Icons.Rounded.LibraryMusic else Icons.Rounded.Mic, null, Modifier.size(27.dp))
                         Icon(Icons.Rounded.ArrowOutward, null, Modifier.size(19.dp))

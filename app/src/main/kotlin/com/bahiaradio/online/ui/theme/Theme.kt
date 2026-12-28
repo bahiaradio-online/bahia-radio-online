@@ -1,5 +1,6 @@
 package com.bahiaradio.online.ui.theme
 
+import com.bahiaradio.online.data.RadioColor
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
@@ -54,6 +55,7 @@ private fun oceanSeed(color: Color): Color {
 fun BahiaRadioTheme(
     dark: Boolean = isSystemInDarkTheme(),
     artwork: Color? = null,
+    color: RadioColor = RadioColor.AUTO,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -61,15 +63,30 @@ fun BahiaRadioTheme(
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else null
     val seed = artwork ?: device?.primary ?: BahiaAction
-    val palette = remember(dark, seed) {
+    val palette = remember(dark, seed, color) {
         val base = if (dark) Night else Day
         val ocean = oceanSeed(seed)
+        val primary = if (color == RadioColor.AUTO)
+            lerp(base.primary, ocean, if (dark) .09f else .32f)
+        else Color(if (dark) color.night else color.day)
+        val paper = if (dark) Color(0xFF0B0F16) else Color(0xFFFDFDFF)
+        val panel = lerp(paper, primary, if (dark) .21f else .145f)
+        val golden = color == RadioColor.AUTO || color == RadioColor.OCEAN
         base.copy(
-            primary = lerp(base.primary, ocean, if (dark) .09f else .4f),
-            primaryContainer = lerp(base.primaryContainer, ocean, if (dark) .22f else .09f),
-            secondaryContainer = lerp(base.secondaryContainer, ocean, .06f),
-            background = lerp(base.background, ocean, .025f),
-            surfaceTint = lerp(base.primary, ocean, .12f),
+            primary = primary,
+            onPrimary = if (dark) Color(0xFF071426) else Color.White,
+            primaryContainer = panel, onPrimaryContainer = if (dark) base.onSurface else primary,
+            secondaryContainer = lerp(paper, primary, .113f),
+            tertiaryContainer = if (golden) (if (dark) Color(0xFF503810) else Color(0xFFFFE3AA)) else panel,
+            onTertiaryContainer = if (golden) (if (dark) Color(0xFFFFDA92) else Color(0xFF412A00)) else base.onSurface,
+            surface = lerp(paper, primary, .022f),
+            surfaceVariant = lerp(paper, primary, .10f),
+            surfaceContainerLow = lerp(paper, primary, .04f),
+            surfaceContainer = lerp(paper, primary, .067f),
+            surfaceContainerHigh = lerp(paper, primary, .097f),
+            surfaceContainerHighest = panel,
+            background = lerp(paper, primary, .028f),
+            surfaceTint = primary,
         )
     }
     MaterialExpressiveTheme(colorScheme = palette, motionScheme = MotionScheme.expressive(), typography = BahiaTypography) {

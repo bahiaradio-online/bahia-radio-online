@@ -19,3 +19,12 @@ Plan de evolución de la aplicación oficial de **Bahía Radio Online** (*Siempr
 - **v1.5.1:**
   - **Android App Links verificados (`autoVerify="true"`):** Enlace inteligente `https://bahiaradio-online.github.io/envivo` (con `/.well-known/assetlinks.json` en `bahiaradio-online/bahiaradio-online.github.io` firmado con la huella SHA-256 oficial) que abre directamente la app y reproduce en vivo al instante si está instalada.
   - **Reproductor web en GitHub Pages (`docs/`):** Página moderna estática para quienes no quieran instalar la app, con reproductor en vivo (fallback de 3 señales), metadatos en tiempo real, carátulas HD, tarjetas Open Graph para WhatsApp y descarga del último APK.
+- **v1.6.0** · Temas claro, oscuro y del sistema, animación de la barra inferior y nueva vista previa de enlaces.
+- **v2.0.0** · Adopción de Material 3 Expressive en Android y Material Web en el sitio. Rediseño del reproductor, las listas, los controles y los ajustes.
+- **v2.1.0** · Identidad Pacífico, mayor espacio entre controles y nueva sección Personalización con seis opciones de color, tres marcos y diez portadas. Cuatro portadas animadas locales con Media3 UI Compose y vista fija en pausa. El sitio comparte logo, portada y banner.
+
+## Comprobaciones para las próximas versiones
+
+- Probar actualización sobre la instalación anterior y conservación del diseño, las favoritas y los recordatorios.
+- Revisar TalkBack, tamaños de letra grandes, orientación horizontal y ahorro de energía en teléfonos de distintas gamas.
+- Medir el uso de batería del modo animado y conservar la posibilidad de desactivar el movimiento.

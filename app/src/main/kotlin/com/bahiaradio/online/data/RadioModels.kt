@@ -168,11 +168,31 @@ data class FavoriteSong(
 
 enum class AppTheme(val label: String, val description: String) {
     SYSTEM("Sistema", "Sigue el tema de Android"),
-    LIGHT("Claro", "Fondo plata y controles en grafito"),
-    DARK("Oscuro", "Fondo grafito y controles en azul"),
+    LIGHT("Claro", "Superficies luminosas"),
+    DARK("Oscuro", "Superficies de baja luminosidad"),
 }
 
+enum class RadioColor(val label: String, val day: Long, val night: Long) {
+    AUTO("Dinámico", 0xFF114ED2, 0xFFAEC9FF),
+    OCEAN("Pacífico", 0xFF104FCB, 0xFFADC8FF),
+    LAGOON("Laguna", 0xFF006961, 0xFF69DECC),
+    FOREST("Bosque", 0xFF39651E, 0xFFA8DC82),
+    SUNSET("Ámbar", 0xFF994700, 0xFFFFB775),
+    GRAPHITE("Grafito", 0xFF424D60, 0xFFD0D7E5),
+}
+
+enum class CoverShape(val label: String) {
+    SLEEVE("Álbum"), DISC("Disco"), COOKIE("Onda"),
+}
+
+data class RadioStyle(
+    val color: RadioColor = RadioColor.AUTO,
+    val shape: CoverShape = CoverShape.SLEEVE,
+    val cover: Int = 0,
+)
+
 data class UserPreferences(
+    val style: RadioStyle = RadioStyle(),
     val theme: AppTheme = AppTheme.SYSTEM,
     val playerEffectsEnabled: Boolean = true,
     val autoPlayOnStart: Boolean = false,

@@ -24,6 +24,9 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     private object Keys {
+        val COLOR = stringPreferencesKey("accent")
+        val FRAME = stringPreferencesKey("cover_shape")
+        val COVER = androidx.datastore.preferences.core.intPreferencesKey("cover")
         val THEME = stringPreferencesKey("app_theme")
         val LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
         val AUTO_PLAY_ON_START = booleanPreferencesKey("auto_play_on_start")
@@ -46,6 +49,11 @@ class UserPreferencesRepository(private val context: Context) {
             .getOrDefault(AudioProfile.NORMAL)
 
         UserPreferences(
+            style = RadioStyle(
+                color = RadioColor.entries.firstOrNull { it.name == prefs[Keys.COLOR] } ?: RadioColor.AUTO,
+                shape = CoverShape.entries.firstOrNull { it.name == prefs[Keys.FRAME] } ?: CoverShape.SLEEVE,
+                cover = prefs[Keys.COVER] ?: context.getSharedPreferences("art", 0).getInt("cover", 0),
+            ),
             theme = AppTheme.entries.firstOrNull { it.name == prefs[Keys.THEME] } ?: AppTheme.SYSTEM,
             playerEffectsEnabled = prefs[Keys.LIQUID_GLASS_ENABLED] ?: true,
             autoPlayOnStart = prefs[Keys.AUTO_PLAY_ON_START] ?: false,
@@ -83,6 +91,14 @@ class UserPreferencesRepository(private val context: Context) {
         } else {
             runCatching { json.decodeFromString<List<ProgramReminder>>(raw) }
                 .getOrDefault(emptyList())
+        }
+    }
+
+    suspend fun setStyle(style: RadioStyle) {
+        context.radioPreferencesDataStore.edit {
+            it[Keys.COLOR] = style.color.name
+            it[Keys.FRAME] = style.shape.name
+            it[Keys.COVER] = style.cover
         }
     }
 

@@ -810,6 +810,10 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         playerController.reconnect()
     }
 
+    fun setStyle(style: com.bahiaradio.online.data.RadioStyle) {
+        viewModelScope.launch { prefsRepo.setStyle(style) }
+    }
+
     fun setTheme(theme: AppTheme) {
         viewModelScope.launch { prefsRepo.setTheme(theme) }
     }

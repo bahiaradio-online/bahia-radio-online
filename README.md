@@ -8,9 +8,12 @@ Aplicación oficial nativa para Android de **Bahía Radio Online** (*Siempre con
 
 ---
 
-## Características principales (`v2.0.0`)
+## Características principales (`v2.1.0`)
 
-- **Material 3 Expressive** · Portadas interactivas, controles agrupados, paleta dinámica en tonos azules y navegación con animaciones de resorte.
+- **Material 3 Expressive** · La portada ocupa el centro del reproductor. Toca la señal para cambiar de fuente, desliza la imagen para cambiar de portada o tócala para abrir la vista inmersiva.
+- **Ajustes → Personalización** · Elige el color dinámico o una de cinco paletas fijas, el marco (Álbum, Disco u Onda) y una de diez portadas. La vista previa refleja los cambios y se guardan automáticamente. «Restablecer diseño» recupera la combinación inicial y conserva tus favoritas, el tema y las preferencias de reproducción.
+- **Portadas animadas** · Oleaje, Fuego, Aurora y Órbita son cuatro bucles visuales locales de 1080 × 1080 sin pista de audio. Aportan unos 55 MB al instalador. Con la radio en pausa o las animaciones desactivadas se muestra una imagen fija. La señal de radio necesita conexión a Internet.
+- **Identidad** · El [logo](assets/bahia_radio_logo.svg), la portada Pacífico y el [banner para compartir](docs/assets/bahia-pacifico-210.jpg) se usan también en el [sitio web](https://github.com/bahiaradio-online/bahiaradio-online.github.io).
 
 - **Apariencia y navegación** · Tema del sistema, claro u oscuro en Ajustes → Apariencia. Las pestañas conservan los filtros y la posición de lectura. El movimiento se puede desactivar en Ajustes → Reproductor y avisos.
 
