@@ -104,7 +104,7 @@ fun readAppPermissionsStatus(context: Context): AppPermissionsStatus {
 
 @SuppressLint("BatteryLife")
 @Composable
-fun FirstLaunchPermissionsDialog(
+fun PermissionReviewDialog(
     onFinished: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -145,10 +145,7 @@ fun FirstLaunchPermissionsDialog(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { granted ->
             status = readAppPermissionsStatus(context)
-            if (!granted && notificationPromptTried) {
-                openAppNotificationSettings()
-            }
-            notificationPromptTried = true
+            notificationPromptTried = !granted
         },
     )
 
@@ -205,7 +202,7 @@ fun FirstLaunchPermissionsDialog(
             CoverDeck(0, 108.dp, {}, {}, interactive = false)
 
             Text(
-                text = "Bienvenido a Bahía",
+                text = "Permisos de la app",
                 style = MaterialTheme.typography.headlineMedium,
                 color = BahiaTextPrimary,
                 textAlign = TextAlign.Center,
@@ -213,7 +210,7 @@ fun FirstLaunchPermissionsDialog(
             )
 
             Text(
-                text = "Puedes configurar estos permisos ahora o más tarde en Ajustes.",
+                text = "Elige qué funciones quieres activar. Puedes escuchar la radio sin cambiar estos permisos.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = BahiaTextSecondary,
                 textAlign = TextAlign.Center,
@@ -249,45 +246,7 @@ fun FirstLaunchPermissionsDialog(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            val primaryLabel = when {
-                status.allGranted -> "¡Todo listo! Empezar a escuchar"
-                !status.notificationsGranted -> "Permitir notificaciones"
-                !status.installUpdatesGranted -> "Permitir actualizaciones"
-                else -> "Permitir segundo plano"
-            }
-
-            StudioButton(
-                onClick = {
-                    when {
-                        status.allGranted -> onFinished()
-                        !status.notificationsGranted -> requestNotifications()
-                        !status.installUpdatesGranted -> requestInstallPermission()
-                        !status.batteryUnrestricted -> requestBatteryExemption()
-                    }
-                },
-                tint = if (status.allGranted) Color(0xFF1A7F4B) else BahiaAction,
-                modifier = Modifier.fillMaxWidth(),
-                contentDescription = primaryLabel,
-            ) {
-                Text(
-                    text = primaryLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White,
-                )
-            }
-
-            if (!status.allGranted) {
-                TextButton(
-                    onClick = onFinished,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = "Continuar ahora",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = BahiaTextMuted,
-                    )
-                }
-            }
+            StudioButton(onFinished, Modifier.fillMaxWidth()) { Text("Listo") }
         }
     }
 }

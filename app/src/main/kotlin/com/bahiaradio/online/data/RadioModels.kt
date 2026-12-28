@@ -202,5 +202,6 @@ data class UserPreferences(
     val liveDjAlertsEnabled: Boolean = true,
     val streamPreference: StreamPreference = StreamPreference.AUTO,
     val audioProfile: AudioProfile = AudioProfile.NORMAL,
+    val haptics: Boolean = true,
     val onboardingCompleted: Boolean = false,
 )

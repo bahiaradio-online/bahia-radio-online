@@ -96,6 +96,7 @@ fun CoverDeck(
     motion: Boolean = true,
     interactive: Boolean = true,
     frame: CoverShape = CoverShape.SLEEVE,
+    artworkModifier: Modifier = Modifier,
     badge: @Composable () -> Unit = {},
 ) {
     val change: (Int) -> Unit = { onSelect((selected + it + gallery.size) % gallery.size) }
@@ -124,7 +125,7 @@ fun CoverDeck(
             if (motion) (fadeIn(tween(210)) + scaleIn(spring(.74f, 310f), .91f))
                 .togetherWith(fadeOut(tween(140)) + scaleOut(tween(150), 1.04f))
             else EnterTransition.None togetherWith ExitTransition.None
-        }, label = "Cambiar portada", modifier = Modifier.then(action)) { index ->
+        }, label = "Cambiar portada", modifier = artworkModifier.then(action)) { index ->
             Box(sleeve.clip(rim)) { CoverArt(index, artworkUrl) }
         }
         if (!interactive) return@Box

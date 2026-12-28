@@ -10,7 +10,7 @@ Documento de contexto técnico, visual y de producto para continuar el desarroll
 - **Application ID / Namespace:** `com.bahiaradio.online`
 - **Repositorio público:** `https://github.com/bahiaradio-online/bahia-radio-online`
 - **Enlace inteligente / GitHub Pages:** `https://bahiaradio-online.github.io/envivo` (verificación raíz en `bahiaradio-online/bahiaradio-online.github.io/.well-known/assetlinks.json`)
-- **Versión actual:** `v2.1.1` (`versionCode = 13`, Release firmado vía GitHub Actions en GitHub Releases)
+- **Versión actual:** `v2.2.0` (`versionCode = 14`, Release firmado vía GitHub Actions en GitHub Releases)
 - **Plan de evolución:** ver `ROADMAP.md`
 - **Convención de commits:** escribir **siempre los mensajes de commit en español**.
 - **Público objetivo y criterio de UI:**
@@ -55,6 +55,9 @@ La emisora opera sobre **Broadcast One v0.84.3** (ForceLatinRadio). Todos los en
    - `StyleStudio` edita `RadioStyle` en Ajustes → Personalización. DataStore guarda `accent`, `cover_shape` y `cover`. La primera lectura admite la portada elegida en las preferencias anteriores. Mantén estables los índices de `gallery`. El índice 3 corresponde a la canción actual.
    - El original del logo está en `assets/bahia_radio_logo.svg`. Sincroniza los recursos Android y el SVG del sitio web al modificarlo.
 2. **Controles y movimiento**
+   - La primera apertura conserva la clave `onboarding_completed`. `finishWelcome` admite enlaces entrantes antes de la lectura de DataStore. La revisión manual de permisos se abre en Ajustes. Comprueba el recordatorio con notificaciones permitidas y denegadas.
+   - `RadioTab.section` asocia las subsecciones con los cuatro destinos principales. El botón + abre un menú de acciones. Prueba también la barra lateral, el modo inmersivo y el retorno con Atrás.
+   - Solo las favoritas son persistentes en la biblioteca Android. `recentSessionTracks` conserva un máximo de 50 elementos distintos por lista en el ViewModel, sin tokens del servicio de pedidos.
    - La galería conserva los índices 0 a 5. Al leer las preferencias, `restoredCover` convierte los índices retirados o desconocidos en 0 (Pacífico). Se conservan el marco y la paleta.
    - La barra flotante agrupa cinco acciones. Verifica con TalkBack que se pueda activar cada una y que los controles con menú anuncien la selección actual. Mantén un solo foco para ampliar la portada y etiquetas independientes para cambiarla.
    - Conservar las áreas táctiles y la opción Animaciones de los ajustes del reproductor.

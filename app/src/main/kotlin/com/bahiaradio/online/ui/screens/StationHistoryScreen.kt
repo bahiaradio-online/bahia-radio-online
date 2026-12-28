@@ -3,6 +3,10 @@ package com.bahiaradio.online.ui.screens
 
 import androidx.compose.material3.*
 import com.bahiaradio.online.ui.components.SignalBadge
+import com.bahiaradio.online.ui.components.SectionPicker
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.rounded.History
 
 import com.bahiaradio.online.ui.theme.BahiaSurface
@@ -14,7 +18,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,7 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
+
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -117,6 +121,7 @@ fun StationHistoryScreen(
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
+    onSection: (RadioTab) -> Unit = {},
 ) {
     val currentTitleNormalized = uiState.metadata.currentTrack?.title?.lowercase().orEmpty()
     val favoriteKeys = remember(uiState.favorites) { uiState.favorites.mapTo(HashSet()) { it.key } }
@@ -135,9 +140,19 @@ fun StationHistoryScreen(
         }
     }
 
-    val recentTracks = remember(uiState.catalog.history, recentFilter) {
+    val source = when (tab) {
+        RadioTab.HEARD -> uiState.catalog.heard
+        RadioTab.REQUESTS -> uiState.catalog.requests
+        else -> uiState.catalog.history
+    }
+    val grouped = remember(source, tab) {
+        if (tab != RadioTab.ARTISTS) emptyList() else source
+            .filter { it.artist.isNotBlank() && it.artist != StationConfig.STATION_NAME }
+            .groupBy { it.artist.trim().lowercase() }.values.sortedByDescending { it.size }
+    }
+    val recentTracks = remember(source, recentFilter) {
         val query = recentFilter.trim()
-        if (query.isEmpty()) uiState.catalog.history else uiState.catalog.history.filter {
+        if (query.isEmpty()) source else source.filter {
             it.title.contains(query, true) || it.artist.contains(query, true)
         }
     }
@@ -166,7 +181,7 @@ fun StationHistoryScreen(
             item {
                 Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = if (tab == RadioTab.SCHEDULE) "Programación" else tab.label,
+                        text = tab.section.label,
                         style = MaterialTheme.typography.headlineLarge,
                         color = BahiaTextPrimary,
                         modifier = Modifier.weight(1f).semantics { heading() },
@@ -180,16 +195,49 @@ fun StationHistoryScreen(
                 }
             }
 
+            item { SectionPicker(tab, onSection) }
             when (tab) {
-                RadioTab.LIVE -> Unit
-                RadioTab.STATION -> {
-                    val catalog = uiState.catalog.history
+                RadioTab.LIVE, RadioTab.HOME -> Unit
+                RadioTab.ARTISTS -> {
+                    item { Text("Artistas más frecuentes del historial reciente", color = BahiaTextSecondary) }
+                    if (grouped.isEmpty()) item {
+                        if (uiState.catalog.isHistoryLoading) LoadingIndicator()
+                        else RetryStateCard(uiState.catalog.historyError ?: "Sin artistas recientes.", "Actualizar", onRetryHistory)
+                    }
+                    items(grouped, key = { songs -> songs.first().artist.trim().lowercase() }) { songs ->
+                        val artist = songs.first().artist
+                        var expanded by rememberSaveable(artist) { mutableStateOf(false) }
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(BahiaSurfaceElevated)) {
+                            Row(Modifier.fillMaxWidth().clickable(role = Role.Button,
+                                onClickLabel = if (expanded) "Ocultar canciones" else "Ver canciones") { expanded = !expanded }
+                                .padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Icon(Icons.Rounded.Mic, null, tint = BahiaAccent)
+                                Text(artist, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = BahiaTextPrimary)
+                                Text(if (songs.size == 1) "1 tema" else "${songs.size} temas", color = BahiaTextSecondary)
+                                Icon(if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown, null)
+                            }
+                            if (expanded) songs.forEach { song ->
+                                TextButton({ onRequestSong(song.title) }, Modifier.fillMaxWidth()) {
+                                    Text("Pedir ${song.title}")
+                                }
+                            }
+                        }
+                    }
+                }
+                RadioTab.STATION, RadioTab.REQUESTS, RadioTab.HEARD -> {
+                    val catalog = source
+                    val session = tab != RadioTab.STATION
+                    if (session) item {
+                        Text(if (tab == RadioTab.REQUESTS) "Pedidos enviados en esta sesión" else "Canciones que escuchaste en esta sesión",
+                            color = BahiaTextSecondary)
+                    }
                     val history = recentTracks
                     if (catalog.isNotEmpty()) {
                         item {
                             OutlinedTextField(
                                 recentFilter, { recentFilter = it }, Modifier.fillMaxWidth(), singleLine = true,
-                                label = { Text("Buscar en el historial") },
+                                label = { Text(if (session) "Buscar canción o artista" else "Buscar en el historial") },
                                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                                 trailingIcon = {
                                     if (recentFilter.isNotEmpty()) IconButton({ recentFilter = "" }) {
@@ -203,7 +251,21 @@ fun StationHistoryScreen(
                             )
                         }
                     }
-                    if (history.isEmpty() && catalog.isNotEmpty()) {
+                    if (catalog.isEmpty() && session) {
+                        item {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                val heard = tab == RadioTab.HEARD
+                                CoverDeck(if (heard) 0 else 2, 108.dp, {}, {}, interactive = false)
+                                Text(if (heard) "Aún no has escuchado ninguna canción." else "Aún no has enviado ningún pedido.",
+                                    color = BahiaTextSecondary)
+                                StudioButton({ if (heard) onSection(RadioTab.LIVE) else onRequestSong(null) }) {
+                                    Text(if (heard) "Ir al directo" else "Pedir canción")
+                                }
+                            }
+                        }
+                    } else if (history.isEmpty() && catalog.isNotEmpty()) {
                         item { Text("Sin coincidencias. Prueba con otro título o artista.") }
                     } else if (history.isEmpty() && uiState.catalog.historyError != null) {
                         item {
@@ -216,7 +278,7 @@ fun StationHistoryScreen(
                     } else if (history.isEmpty()) {
                         item {
                             Text(
-                                text = "Cargando historial reciente de la emisora…",
+                                text = if (uiState.catalog.isHistoryLoading) "Cargando historial…" else "Sin canciones recientes.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = BahiaTextMuted,
                                 modifier = Modifier.padding(vertical = 8.dp),
@@ -227,7 +289,7 @@ fun StationHistoryScreen(
                             items = history,
                             key = { idx, track -> "hist_${idx}_${track.raw}" },
                         ) { idx, track ->
-                            val isCurrentTrack = idx == 0 && currentTitleNormalized.isNotBlank() &&
+                            val isCurrentTrack = !session && idx == 0 && currentTitleNormalized.isNotBlank() &&
                                 track.title.lowercase().contains(currentTitleNormalized.take(14))
                             val isFav = FavoriteSong.keyFor(track.title, track.artist) in favoriteKeys
                             val displayLine = if (track.artist.isNotBlank() && track.artist != StationConfig.STATION_NAME) {
@@ -362,7 +424,7 @@ fun StationHistoryScreen(
                     } else if (schedule.days.isEmpty()) {
                         item {
                             Text(
-                                text = "Cargando programación semanal…",
+                                text = if (uiState.catalog.isScheduleLoading) "Cargando programación…" else "Sin programación disponible.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = BahiaTextMuted,
                                 modifier = Modifier.padding(vertical = 8.dp),
@@ -442,8 +504,7 @@ fun StationHistoryScreen(
                 }
             }
 
-            // Clean station bio footer
-            item {
+            if (tab == RadioTab.SCHEDULE) item {
                 StationActions(
                     onRequestSong = { onRequestSong(null) },
                     onGreeting = { onOpenUrl(StationConfig.buildWhatsAppGreetingUrl(uiState.metadata.currentTrack?.displayLine)) },

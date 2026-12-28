@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -129,7 +130,8 @@ fun PlayControl(state: RadioUiState, onPlay: () -> Unit, compact: Boolean = fals
 }
 
 @Composable
-fun RadioNavigation(selectedTab: RadioTab, uiState: RadioUiState, onSelect: (RadioTab) -> Unit, onPlay: () -> Unit, onRequest: () -> Unit) {
+fun RadioNavigation(selectedTab: RadioTab, uiState: RadioUiState, onSelect: (RadioTab) -> Unit,
+    onPlay: () -> Unit, onRequest: () -> Unit, rail: Boolean = false) {
     val current = uiState.metadata.currentTrack
     val motion = uiState.preferences.playerEffectsEnabled
     AnimatedVisibility(visible = selectedTab != RadioTab.LIVE,
@@ -151,30 +153,28 @@ fun RadioNavigation(selectedTab: RadioTab, uiState: RadioUiState, onSelect: (Rad
             PlayControl(uiState, onPlay, compact = true)
         }
     }
+    if (rail) return
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360 || density.fontScale > 1.10f
     ShortNavigationBar(windowInsets = WindowInsets(0, 0, 0, 0), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-        RadioTab.entries.forEach { tab ->
+        sections.forEach { tab ->
             if (tab == RadioTab.FAVORITES) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    FilledIconButton(onClick = onRequest, modifier = Modifier.size(50.dp),
+                    FilledIconButton(onClick = onRequest, modifier = Modifier.size(52.dp),
                         shapes = IconButtonDefaults.shapes(RoundedCornerShape(18.dp), CircleShape)) {
-                        Icon(Icons.Rounded.Add, "Pedir canción", Modifier.size(28.dp))
+                        Icon(Icons.Rounded.Add, "Acciones rápidas", Modifier.size(28.dp))
                     }
                 }
             }
-            val chosen = selectedTab == tab
+            val chosen = selectedTab.section == tab
             val bounce = animateFloatAsState(if (chosen) 1.12f else 1f,
                 if (motion) spring(.48f, 750f) else snap(), label = "Pestaña")
             ShortNavigationBarItem(
                 selected = chosen, onClick = { onSelect(tab) },
-                label = { Text(tab.label, fontFamily = BahiaFont, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = if (compact) null else {{ Text(tab.label, fontFamily = BahiaFont, fontSize = 11.sp, maxLines = 1) }},
                 icon = {
-                    val symbol = when (tab) {
-                        RadioTab.LIVE -> Icons.Rounded.Sensors
-                        RadioTab.STATION -> Icons.Rounded.History
-                        RadioTab.FAVORITES -> if (chosen) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder
-                        RadioTab.SCHEDULE -> Icons.Rounded.CalendarMonth
-                    }
-                    Icon(symbol, null, Modifier.size(22.dp).graphicsLayer { scaleX = bounce.value; scaleY = bounce.value })
+                    Icon(tab.symbol(), if (compact) tab.label else null,
+                        Modifier.size(23.dp).graphicsLayer { scaleX = bounce.value; scaleY = bounce.value })
                 },
             )
         }
@@ -237,6 +237,42 @@ fun <T> ChoiceMenu(
                 trailingIcon = { if (current == item) Icon(Icons.Rounded.Check, null, tint = BahiaAccent) },
                 onClick = { select(item); dismiss() },
             )
+        }
+    }
+}
+
+@Composable
+fun LiveShortcuts(onRequest: () -> Unit, onGreeting: () -> Unit, onSchedule: () -> Unit, onShare: () -> Unit) {
+    var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box {
+            SplitButtonLayout(
+                leadingButton = {
+                    SplitButtonDefaults.LeadingButton(onClick = onRequest, modifier = Modifier.heightIn(min = 52.dp)) {
+                        Icon(Icons.Rounded.LibraryMusic, null, Modifier.size(19.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Pide tu canción")
+                    }
+                },
+                trailingButton = {
+                    SplitButtonDefaults.TrailingButton(checked = menu, onCheckedChange = { menu = it },
+                        modifier = Modifier.heightIn(min = 52.dp)) {
+                        Icon(Icons.Rounded.KeyboardArrowDown, "Más formas de participar")
+                    }
+                })
+            DropdownMenu(menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(22.dp)) {
+                DropdownMenuItem(text = { Text("Enviar saludo por WhatsApp") },
+                    leadingIcon = { Icon(Icons.Rounded.Mic, null) }, onClick = { menu = false; onGreeting() })
+                DropdownMenuItem(text = { Text("Compartir la radio") },
+                    leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; onShare() })
+            }
+        }
+        FilledTonalButton(onSchedule, modifier = Modifier.heightIn(min = 52.dp), shapes = ButtonDefaults.shapes(),
+            contentPadding = PaddingValues(horizontal = 16.dp)) {
+            Icon(Icons.Rounded.CalendarMonth, null, Modifier.size(19.dp))
+            Spacer(Modifier.width(7.dp))
+            Text("Agenda")
         }
     }
 }

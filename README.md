@@ -8,8 +8,13 @@ Aplicación oficial nativa para Android de **Bahía Radio Online** (*Siempre con
 
 ---
 
-## Características principales (`v2.1.1`)
+## Características principales (`v2.2.0`)
 
+- **Primera apertura** · «Escuchar ahora» inicia el directo y «Explorar la emisora» abre el historial. Los enlaces de la radio conservan su destino. Puedes revisar los permisos desde Ajustes → Reproductor y avisos. No se necesita una cuenta.
+- **Navegación** · En vivo, Explorar, Biblioteca y Mi Bahía. El botón + abre pedidos, saludos y compartir. En pantallas anchas se usa una barra lateral y, cuando hay espacio, la portada y el reproductor se ven en paralelo.
+- **Explorar** · Consulta el historial, descubre los artistas que más aparecen en las últimas emisiones y abre la agenda semanal. La agenda también está junto al botón de pedidos en el reproductor.
+- **Biblioteca** · Las favoritas se guardan en el dispositivo. Las últimas 50 canciones distintas escuchadas y los últimos 50 pedidos distintos enviados durante la sesión se mantienen solo en memoria. Un pedido enviado no garantiza que la emisora lo programe.
+- **Mi Bahía** · Reúne ajustes, recordatorios, temporizador, alarma y recuentos locales. La vibración de navegación se puede desactivar en Ajustes → Reproductor y avisos.
 - **Material 3 Expressive** · La portada ocupa el centro del reproductor. Toca la señal para cambiar de fuente, desliza la imagen para cambiar de portada o tócala para abrir la vista inmersiva.
 - **Ajustes → Personalización** · Elige el color dinámico o una de cinco paletas fijas, el marco (Álbum, Disco u Onda) y una de seis portadas. La vista previa refleja los cambios y se guardan automáticamente. «Restablecer diseño» recupera la combinación inicial y conserva tus favoritas, el tema y las preferencias de reproducción.
 - **Accesibilidad** · La barra flotante reúne los controles de reproducción. TalkBack identifica la señal y el perfil de sonido activos, el estado del reproductor y la canción sobre la que actúa cada botón. Usa el botón «Anunciar qué está sonando» para escuchar los datos de la emisión.

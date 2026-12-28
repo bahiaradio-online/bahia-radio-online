@@ -18,11 +18,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.bahiaradio.online.ui.components.*
+import com.bahiaradio.online.data.StationConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -38,22 +42,13 @@ import com.bahiaradio.online.data.AppUpdateManager
 import com.bahiaradio.online.data.DeepLinkAction
 import com.bahiaradio.online.data.DeepLinkRouter
 import com.bahiaradio.online.data.InstallLaunchResult
-import com.bahiaradio.online.data.StationConfig
+
 import com.bahiaradio.online.player.AudioProfileManager
 import com.bahiaradio.online.player.LiveDjNotifier
 import com.bahiaradio.online.ui.RadioTab
 import com.bahiaradio.online.ui.RadioViewModel
-import com.bahiaradio.online.ui.components.AboutBottomSheet
-import com.bahiaradio.online.ui.components.RadioNavigation
-import com.bahiaradio.online.ui.components.StationImages
 import androidx.compose.foundation.background
 import com.bahiaradio.online.ui.theme.BahiaBackground
-import com.bahiaradio.online.ui.components.FirstLaunchPermissionsDialog
-import com.bahiaradio.online.ui.components.RadioAlarmBottomSheet
-import com.bahiaradio.online.ui.components.SettingsBottomSheet
-import com.bahiaradio.online.ui.components.SleepTimerBottomSheet
-import com.bahiaradio.online.ui.components.SongRequestBottomSheet
-import com.bahiaradio.online.ui.components.UpdateAvailableDialog
 import com.bahiaradio.online.ui.screens.NowPlayingScreen
 import com.bahiaradio.online.ui.screens.StationHistoryScreen
 import com.bahiaradio.online.ui.theme.BahiaRadioTheme
@@ -94,6 +89,7 @@ class MainActivity : ComponentActivity() {
     private fun handleLaunchIntent(intent: Intent?) {
         if (intent == null) return
         if (intent.getBooleanExtra(LiveDjNotifier.EXTRA_AUTO_PLAY, false)) {
+            radioViewModel.finishWelcome()
             intent.removeExtra(LiveDjNotifier.EXTRA_AUTO_PLAY)
             radioViewModel.selectTab(RadioTab.LIVE)
             radioViewModel.handleExternalAutoPlay()
@@ -101,6 +97,7 @@ class MainActivity : ComponentActivity() {
 
         val action = DeepLinkRouter.parse(intent.dataString)
         if (action != DeepLinkAction.None) {
+            radioViewModel.finishWelcome()
             intent.data = null
             when (action) {
                 DeepLinkAction.OpenAndPlayLive -> {
@@ -147,6 +144,45 @@ private fun BahiaRadioApp(
         }
     }
 
+    val welcome by viewModel.showWelcome.collectAsStateWithLifecycle()
+    if (welcome != false) {
+        if (welcome == true) WelcomeScreen(uiState.preferences.playerEffectsEnabled,
+            listen = { viewModel.finishWelcome(play = true) },
+            explore = { viewModel.finishWelcome(); viewModel.selectTab(RadioTab.STATION) })
+        else Box(Modifier.fillMaxSize().background(BahiaBackground))
+        return
+    }
+
+    val feedback = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val vibrate = {
+        if (uiState.preferences.haptics)
+            feedback.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+    }
+    var immersive by remember(tab) { mutableStateOf(false) }
+    var menu by rememberSaveable { mutableStateOf(false) }
+    val actions = { vibrate(); menu = true }
+    val select: (RadioTab) -> Unit = { target ->
+        if (tab != target) vibrate()
+        viewModel.selectTab(target)
+    }
+    var pendingAlert by rememberSaveable { mutableStateOf<String?>(null) }
+    val notices = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val choice = pendingAlert
+        pendingAlert = null
+        if (granted && choice != null) {
+            if (choice == "dj") viewModel.setLiveDjAlertsEnabled(true)
+            else uiState.catalog.schedule.days.flatMap { it.slots }.firstOrNull { it.id == choice }
+                ?.let(viewModel::toggleProgramReminder)
+        } else android.widget.Toast.makeText(context,
+            "Activa las notificaciones en Ajustes para recibir avisos.", android.widget.Toast.LENGTH_LONG).show()
+    }
+    fun needsPermission(key: String): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 33 || readAppPermissionsStatus(context).notificationsGranted) return false
+        pendingAlert = key
+        notices.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        return true
+    }
+
     val shareStation: () -> Unit = {
         shareBahiaRadio(
             context = context,
@@ -174,63 +210,83 @@ private fun BahiaRadioApp(
     androidx.activity.compose.BackHandler(enabled = tab != RadioTab.LIVE) {
         viewModel.selectTab(RadioTab.LIVE)
     }
-    Column(
-        Modifier.fillMaxSize().background(BahiaBackground).navigationBarsPadding()
-    ) {
-        val tabStates = rememberSaveableStateHolder()
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            tabStates.SaveableStateProvider(tab) {
-                // Only compose the destination. Never wait for the outgoing list to fade away.
-                val alpha = remember { Animatable(if (uiState.preferences.playerEffectsEnabled) 0.7f else 1f) }
-                LaunchedEffect(tab) { alpha.animateTo(1f, tween(120)) }
-                Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value }) {
-                    when (tab) {
-                        RadioTab.LIVE -> NowPlayingScreen(
-                            uiState = uiState,
-                            onTogglePlayPause = viewModel::togglePlayPause,
-                            onToggleFavorite = viewModel::toggleCurrentTrackFavorite,
-                            onOpenSleepTimer = viewModel::openSleepTimer,
-                            onReconnect = viewModel::reconnectStream,
-                            onAnnounceWhatIsPlaying = viewModel::announceWhatIsPlaying,
-                            onShare = shareStation,
-                            onRequestSong = { viewModel.openSongRequest() },
-                            onOpenUrl = openExternalUrl,
-                            onOpenSettings = viewModel::openSettings,
-                            onStream = viewModel::setStreamPreference,
-                            onProfile = viewModel::setAudioProfile,
-                            onAlarm = viewModel::openRadioAlarm,
-                            onStyle = viewModel::setStyle,
-                        )
+    BoxWithConstraints(Modifier.fillMaxSize().background(BahiaBackground).navigationBarsPadding()
+        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
+        val rail = maxWidth >= 680.dp || (maxWidth >= 520.dp && maxWidth > maxHeight)
+        Row(Modifier.fillMaxSize()) {
+            if (rail && !immersive) StationRail(tab, select, actions)
+            Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                val tabStates = rememberSaveableStateHolder()
+                Box(Modifier.widthIn(max = if (tab == RadioTab.LIVE) 1250.dp else 760.dp).fillMaxWidth().weight(1f)) {
+                    tabStates.SaveableStateProvider(tab) {
+                        // Only compose the destination. Never wait for the outgoing list to fade away.
+                        val alpha = remember { Animatable(if (uiState.preferences.playerEffectsEnabled) 0.7f else 1f) }
+                        LaunchedEffect(tab) { alpha.animateTo(1f, tween(120)) }
+                        Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value }) {
+                            when (tab) {
+                                RadioTab.LIVE -> NowPlayingScreen(
+                                    uiState = uiState,
+                                    onTogglePlayPause = viewModel::togglePlayPause,
+                                    onToggleFavorite = viewModel::toggleCurrentTrackFavorite,
+                                    onOpenSleepTimer = viewModel::openSleepTimer,
+                                    onReconnect = viewModel::reconnectStream,
+                                    onAnnounceWhatIsPlaying = viewModel::announceWhatIsPlaying,
+                                    onShare = shareStation,
+                                    onRequestSong = { viewModel.openSongRequest() },
+                                    onOpenUrl = openExternalUrl,
+                                    onOpenSettings = viewModel::openSettings,
+                                    onStream = viewModel::setStreamPreference,
+                                    onProfile = viewModel::setAudioProfile,
+                                    onAlarm = viewModel::openRadioAlarm,
+                                    onStyle = viewModel::setStyle,
+                                    onExpanded = { immersive = it },
+                                    onSchedule = { select(RadioTab.SCHEDULE) },
+                                )
 
-                        else -> StationHistoryScreen(
-                            uiState = uiState,
-                            tab = tab,
-                            onShareSong = shareSpecificSong,
-                            onRequestSong = viewModel::openSongRequest,
-                            onToggleFavoriteTrack = viewModel::toggleTrackFavorite,
-                            onRemoveFavorite = viewModel::removeFavorite,
-                            onToggleProgramReminder = viewModel::toggleProgramReminder,
-                            onOpenRadioAlarm = viewModel::openRadioAlarm,
-                            onRefreshStation = viewModel::refreshStationCatalog,
-                            onRetryHistory = viewModel::retryHistory,
-                            onRetrySchedule = viewModel::retrySchedule,
-                            onOpenUrl = openExternalUrl,
-                            onOpenSettings = viewModel::openSettings,
-                            onOpenAbout = viewModel::openAbout,
-                        )
+                                RadioTab.HOME -> MyStation(uiState, select, viewModel::openSettings,
+                                    viewModel::openRadioAlarm, viewModel::openSleepTimer, viewModel::openAbout)
+                                else -> StationHistoryScreen(
+                                    onSection = select,
+                                    uiState = uiState,
+                                    tab = tab,
+                                    onShareSong = shareSpecificSong,
+                                    onRequestSong = viewModel::openSongRequest,
+                                    onToggleFavoriteTrack = viewModel::toggleTrackFavorite,
+                                    onRemoveFavorite = viewModel::removeFavorite,
+                                    onToggleProgramReminder = { slot ->
+                                        if (uiState.programReminders.any { it.slotId == slot.id } || !needsPermission(slot.id))
+                                            viewModel.toggleProgramReminder(slot)
+                                    },
+                                    onOpenRadioAlarm = viewModel::openRadioAlarm,
+                                    onRefreshStation = viewModel::refreshStationCatalog,
+                                    onRetryHistory = viewModel::retryHistory,
+                                    onRetrySchedule = viewModel::retrySchedule,
+                                    onOpenUrl = openExternalUrl,
+                                    onOpenSettings = viewModel::openSettings,
+                                    onOpenAbout = viewModel::openAbout,
+                                )
+                            }
+                        }
                     }
                 }
+
+                if (!immersive) RadioNavigation(
+                    selectedTab = tab,
+                    uiState = uiState,
+                    onSelect = select,
+                    onPlay = viewModel::togglePlayPause,
+                    onRequest = actions,
+                    rail = rail,
+                )
             }
         }
-
-        RadioNavigation(
-            selectedTab = tab,
-            uiState = uiState,
-            onSelect = viewModel::selectTab,
-            onPlay = viewModel::togglePlayPause,
-            onRequest = { viewModel.openSongRequest() },
-        )
     }
+    if (menu) QuickActions(
+        close = { menu = false },
+        request = { viewModel.openSongRequest() },
+        greeting = { openExternalUrl(StationConfig.buildWhatsAppGreetingUrl(uiState.metadata.currentTrack?.displayLine)) },
+        share = shareStation, motion = uiState.preferences.playerEffectsEnabled,
+    )
 
     Box {
         // 4. Quick Settings Modal Sheet
@@ -247,7 +303,10 @@ private fun BahiaRadioApp(
                 onStyle = viewModel::setStyle,
                 onPlayerEffectsChanged = viewModel::setPlayerEffectsEnabled,
                 onAutoPlayChanged = viewModel::setAutoPlayOnStart,
-                onLiveDjAlertsChanged = viewModel::setLiveDjAlertsEnabled,
+                onHapticsChanged = viewModel::setHaptics,
+                onLiveDjAlertsChanged = { enabled ->
+                    if (!enabled || !needsPermission("dj")) viewModel.setLiveDjAlertsEnabled(enabled)
+                },
                 onStreamPreferenceChanged = viewModel::setStreamPreference,
                 onAudioProfileChanged = viewModel::setAudioProfile,
                 onOpenSystemEqualizer = systemEqualizerIntent?.let { eqIntent ->
@@ -306,10 +365,10 @@ private fun BahiaRadioApp(
             )
         }
 
-        // 7. First-Launch / App Permissions Guided Dialog
+        // 7. Optional permission review from Settings
         if (uiState.isPermissionsDialogOpen) {
-            FirstLaunchPermissionsDialog(
-                onFinished = viewModel::completePermissionsOnboarding,
+            PermissionReviewDialog(
+                onFinished = viewModel::closePermissionsDialog,
             )
         }
 

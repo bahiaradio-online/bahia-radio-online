@@ -30,7 +30,6 @@ import com.bahiaradio.online.player.RadioPlayerController
 import com.bahiaradio.online.player.RadioServiceBridge
 import com.bahiaradio.online.player.ServiceTransportStatus
 import com.bahiaradio.online.player.SleepTimerStatus
-import com.bahiaradio.online.ui.components.readAppPermissionsStatus
 import com.bahiaradio.online.ui.theme.DynamicBackdropColors
 import com.bahiaradio.online.ui.theme.DynamicPaletteExtractor
 import java.io.File
@@ -50,10 +49,21 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 enum class RadioTab(val label: String) {
-    LIVE("En vivo"),
-    STATION("Historial"),
-    FAVORITES("Favoritas"),
-    SCHEDULE("Agenda"),
+    LIVE("En vivo"), STATION("Explorar"), FAVORITES("Biblioteca"), HOME("Mi Bahía"),
+    ARTISTS("Artistas"), SCHEDULE("Agenda"), REQUESTS("Pedidos"), HEARD("Escuchadas");
+
+    val section: RadioTab get() = when (this) {
+        ARTISTS, SCHEDULE -> STATION
+        REQUESTS, HEARD -> FAVORITES
+        else -> this
+    }
+}
+
+internal fun recentSessionTracks(previous: List<HistoryTrack>, title: String, artist: String): List<HistoryTrack> {
+    if (title.isBlank()) return previous
+    val key = FavoriteSong.keyFor(title, artist)
+    return listOf(HistoryTrack(0, title, artist, key)) +
+        previous.filterNot { it.raw == key }.take(49)
 }
 
 data class SongRequestUiState(
@@ -83,6 +93,8 @@ data class AppUpdateUiState(
 
 data class StationCatalogUiState(
     val history: List<HistoryTrack> = emptyList(),
+    val heard: List<HistoryTrack> = emptyList(),
+    val requests: List<HistoryTrack> = emptyList(),
     val isHistoryLoading: Boolean = true,
     val historyError: String? = null,
     val schedule: WeeklySchedule = WeeklySchedule(),
@@ -132,6 +144,9 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     private val playerController = RadioPlayerController(application, viewModelScope)
 
     // Tab changes are independent of playback, catalog updates and modal state.
+    private val welcome = MutableStateFlow<Boolean?>(null)
+    val showWelcome: StateFlow<Boolean?> = welcome
+
     private val selectedTab = MutableStateFlow(RadioTab.LIVE)
     val currentTab: StateFlow<RadioTab> = selectedTab
     private val isSettingsOpen = MutableStateFlow(false)
@@ -251,13 +266,17 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
             val initialPrefs = prefsRepo.preferencesFlow.first()
             playerController.connect(autoPlayIfRequested = initialPrefs.autoPlayOnStart)
 
-            // Show clean first-launch permissions assistant once if any recommended permission is pending
-            if (!initialPrefs.onboardingCompleted) {
-                val permStatus = readAppPermissionsStatus(getApplication())
-                if (permStatus.allGranted) {
-                    prefsRepo.setOnboardingCompleted(true)
-                } else {
-                    isPermissionsDialogOpen.value = true
+            // An incoming station link can arrive before DataStore is ready.
+            welcome.compareAndSet(null, !initialPrefs.onboardingCompleted)
+        }
+
+        // Keep this session in memory only. Ignore metadata refreshes and paused playback.
+        viewModelScope.launch {
+            combine(playerController.state, RadioServiceBridge.liveMetadata) { player, metadata ->
+                metadata.currentTrack?.takeIf { player.isPlaying && metadata.isOnline }
+            }.distinctUntilChanged().collect { track ->
+                if (track != null) stationCatalogState.update {
+                    it.copy(heard = recentSessionTracks(it.heard, track.title, track.artist))
                 }
             }
         }
@@ -526,11 +545,20 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         isAboutOpen.value = false
     }
 
-    fun completePermissionsOnboarding() {
+    fun closePermissionsDialog() {
         isPermissionsDialogOpen.value = false
-        viewModelScope.launch {
-            prefsRepo.setOnboardingCompleted(true)
+    }
+
+    fun finishWelcome(play: Boolean = false) {
+        if (welcome.value != false) {
+            welcome.value = false
+            viewModelScope.launch { prefsRepo.setOnboardingCompleted(true) }
         }
+        if (play) playerController.play()
+    }
+
+    fun setHaptics(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setHaptics(enabled) }
     }
 
     /**
@@ -676,6 +704,9 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             val response = RadioRepository.submitSongRequest(track, currentQuery)
+            if (response.success) stationCatalogState.update {
+                it.copy(requests = recentSessionTracks(it.requests, track.title, track.artist))
+            }
             songRequestState.update { state ->
                 state.copy(
                     requestingTrackId = null,

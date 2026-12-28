@@ -33,6 +33,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LIVE_DJ_ALERTS_ENABLED = booleanPreferencesKey("live_dj_alerts_enabled")
         val STREAM_PREFERENCE = stringPreferencesKey("stream_preference")
         val AUDIO_PROFILE = stringPreferencesKey("audio_profile")
+        val HAPTICS = booleanPreferencesKey("haptics")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val FAVORITE_SONGS_JSON = stringPreferencesKey("favorite_songs_json")
         val RADIO_ALARM_JSON = stringPreferencesKey("radio_alarm_json")
@@ -60,6 +61,7 @@ class UserPreferencesRepository(private val context: Context) {
             liveDjAlertsEnabled = prefs[Keys.LIVE_DJ_ALERTS_ENABLED] ?: true,
             streamPreference = streamPref,
             audioProfile = audioProfile,
+            haptics = prefs[Keys.HAPTICS] ?: true,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
         )
     }
@@ -100,6 +102,10 @@ class UserPreferencesRepository(private val context: Context) {
             it[Keys.FRAME] = style.shape.name
             it[Keys.COVER] = style.cover
         }
+    }
+
+    suspend fun setHaptics(enabled: Boolean) {
+        context.radioPreferencesDataStore.edit { it[Keys.HAPTICS] = enabled }
     }
 
     suspend fun setTheme(theme: AppTheme) {

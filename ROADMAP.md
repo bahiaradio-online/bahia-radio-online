@@ -23,6 +23,7 @@ Plan de evolución de la aplicación oficial de **Bahía Radio Online** (*Siempr
 - **v2.0.0** · Adopción de Material 3 Expressive en Android y Material Web en el sitio. Rediseño del reproductor, las listas, los controles y los ajustes.
 - **v2.1.0** · Identidad Pacífico, mayor espacio entre controles y nueva sección Personalización con seis opciones de color, tres marcos y diez portadas. Cuatro portadas animadas locales con Media3 UI Compose y vista fija en pausa. El sitio comparte logo, portada y banner.
 - **v2.1.1** · Optimización en general.
+- **v2.2.0** · Bienvenida breve, permisos según la acción, barra lateral adaptable, menú de acciones, transición de portada, Explorar, Biblioteca y Mi Bahía sin registro.
 
 ## Comprobaciones para las próximas versiones
 

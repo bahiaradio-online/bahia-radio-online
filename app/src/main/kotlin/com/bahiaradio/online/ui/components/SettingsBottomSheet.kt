@@ -111,7 +111,13 @@ fun SettingsBottomSheet(
     onCheckUpdates: () -> Unit,
     onOpenAvailableUpdate: () -> Unit,
     onDismiss: () -> Unit,
+    onHapticsChanged: (Boolean) -> Unit = {},
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var canNotify by androidx.compose.runtime.remember { mutableStateOf(readAppPermissionsStatus(context).notificationsGranted) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        canNotify = readAppPermissionsStatus(context).notificationsGranted
+    }
     val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
 
     ModalBottomSheet(
@@ -184,8 +190,9 @@ fun SettingsBottomSheet(
             SettingGroup("Reproductor y avisos", "Movimiento, inicio y cabina", Icons.Rounded.Tune,
                 open == "options", { toggle("options") }) {
                 AccessibleSwitchRow("Animaciones", "Navegación, portadas y ondas en movimiento", preferences.playerEffectsEnabled, onPlayerEffectsChanged)
+                AccessibleSwitchRow("Vibración al navegar", "Al cambiar de sección o abrir acciones rápidas", preferences.haptics, onHapticsChanged)
                 AccessibleSwitchRow("Inicio automático", "Escuchar al abrir la app", preferences.autoPlayOnStart, onAutoPlayChanged)
-                AccessibleSwitchRow("Avisos de cabina", "Cuando entre un locutor", preferences.liveDjAlertsEnabled, onLiveDjAlertsChanged)
+                AccessibleSwitchRow("Avisos de cabina", "Cuando entre un locutor", preferences.liveDjAlertsEnabled && canNotify, onLiveDjAlertsChanged)
                 StudioButton(onOpenPermissions, Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.Security, null)
                     Text("Revisar permisos")
