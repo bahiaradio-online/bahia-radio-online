@@ -1,4 +1,9 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.bahiaradio.online.ui.screens
+
+import androidx.compose.material3.*
+import com.bahiaradio.online.ui.components.SignalBadge
+import androidx.compose.material.icons.rounded.History
 
 import com.bahiaradio.online.ui.theme.BahiaSurface
 import com.bahiaradio.online.ui.theme.BahiaAction
@@ -156,20 +161,20 @@ fun StationHistoryScreen(
                 top = 12.dp,
                 bottom = 28.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = if (tab == RadioTab.SCHEDULE) "Programación" else tab.label,
                         style = MaterialTheme.typography.headlineLarge,
                         color = BahiaTextPrimary,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
-                    IconButton(onClick = onOpenRadioAlarm) {
+                    FilledTonalIconButton(onClick = onOpenRadioAlarm, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.Alarm, "Despertador", tint = if (uiState.radioAlarm.enabled) BahiaAccent else BahiaTextPrimary)
                     }
-                    IconButton(onClick = onOpenSettings) {
+                    FilledTonalIconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.Tune, "Ajustes", tint = BahiaTextPrimary)
                     }
                 }
@@ -232,10 +237,10 @@ fun StationHistoryScreen(
                             }
 
                             HistoryTrackRow(
-                                number = idx + 1,
+                                number = idx + 1, count = history.size,
                                 track = track,
                                 isCurrentlyPlaying = isCurrentTrack,
-                                isAudioPlaying = uiState.isPlaying,
+                                isAudioPlaying = uiState.isPlaying && uiState.preferences.playerEffectsEnabled,
                                 isFavorite = isFav,
                                 accentColor = BahiaAccent,
                                 onToggleFavorite = { onToggleFavoriteTrack(track.title, track.artist) },
@@ -328,11 +333,12 @@ fun StationHistoryScreen(
                                 )
                             }
                         } else {
-                            items(
+                            itemsIndexed(
                                 items = filteredFavorites,
-                                key = { fav -> "fav_${fav.key}" },
-                            ) { favorite ->
+                                key = { _, fav -> "fav_${fav.key}" },
+                            ) { index, favorite ->
                                 FavoriteTrackRow(
+                                    index = index, count = filteredFavorites.size,
                                     favorite = favorite,
                                     onRequestThisSong = { onRequestSong(favorite.title) },
                                     onRemove = { onRemoveFavorite(favorite.key) },
@@ -535,7 +541,7 @@ private fun ScheduleDayCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(
-                if (isToday) BahiaSurfaceElevated else BahiaSurface,
+                if (isToday) MaterialTheme.colorScheme.primaryContainer else BahiaSurface,
             )
             .border(
                 width = 1.dp,
@@ -552,7 +558,7 @@ private fun ScheduleDayCard(
         ) {
             Text(
                 text = day.dayName,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 color = BahiaTextPrimary,
                 modifier = Modifier.semantics { heading() },
             )
@@ -560,11 +566,11 @@ private fun ScheduleDayCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(accentColor.copy(alpha = 0.24f))
+                        .background(MaterialTheme.colorScheme.tertiaryContainer)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
-                        text = "HOY",
+                        text = "Hoy",
                         style = MaterialTheme.typography.labelSmall,
                         color = BahiaTextPrimary,
                         fontWeight = FontWeight.Bold,
@@ -658,6 +664,7 @@ private fun ScheduleDayCard(
 @Composable
 private fun HistoryTrackRow(
     number: Int,
+    count: Int,
     track: HistoryTrack,
     isCurrentlyPlaying: Boolean,
     isAudioPlaying: Boolean,
@@ -668,11 +675,7 @@ private fun HistoryTrackRow(
     onShareSong: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rowBg = if (isCurrentlyPlaying) {
-        BahiaSurfaceElevated
-    } else {
-        Color.Transparent
-    }
+    val rowBg = if (isCurrentlyPlaying) MaterialTheme.colorScheme.primaryContainer else BahiaSurface
 
     val eqScale = if (isCurrentlyPlaying && isAudioPlaying) {
         val transition = rememberInfiniteTransition(label = "eqPulse")
@@ -690,179 +693,94 @@ private fun HistoryTrackRow(
         1f
     }
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(rowBg)
-            .padding(start = 10.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = if (isCurrentlyPlaying) {
-                        "Sonando ahora: ${track.title} de ${track.artist}"
-                    } else {
-                        "Canción $number: ${track.title} de ${track.artist}"
+    SegmentedListItem(
+        modifier = modifier.fillMaxWidth(),
+        shapes = ListItemDefaults.segmentedShapes(number - 1, count),
+        colors = ListItemDefaults.segmentedColors(containerColor = rowBg),
+        contentPadding = PaddingValues(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        leadingContent = {
+            if (isCurrentlyPlaying) {
+                SignalBadge(Icons.Rounded.GraphicEq, active = true,
+                    modifier = Modifier.graphicsLayer { scaleX = eqScale; scaleY = eqScale }
+                        .semantics { contentDescription = "Sonando ahora" })
+            } else {
+                Box(Modifier.size(38.dp).background(BahiaSurfaceElevated, MaterialShapes.Square.toShape()),
+                    contentAlignment = Alignment.Center) {
+                    Text("%02d".format(Locale.US, number), color = BahiaAccent, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        },
+        supportingContent = { Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    var expanded by remember { mutableStateOf(false) }
+                    IconButton(onClick = { expanded = true }) {
+                        Icon(Icons.Rounded.MoreHoriz, "Opciones de ${track.title}", tint = BahiaTextSecondary)
                     }
-                },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier.width(30.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (isCurrentlyPlaying) {
-                    Icon(
-                        imageVector = Icons.Rounded.GraphicEq,
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .graphicsLayer {
-                                scaleX = eqScale
-                                scaleY = eqScale
+                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Pedir canción") },
+                            leadingIcon = { Icon(Icons.Rounded.MusicNote, null) },
+                            onClick = {
+                                expanded = false
+                                onRequestSong()
                             },
-                    )
-                } else {
-                    Text(
-                        text = "%02d".format(Locale.US, number),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = BahiaTextMuted,
-                        fontWeight = FontWeight.Medium,
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Compartir") },
+                            leadingIcon = { Icon(Icons.Rounded.Share, null) },
+                            onClick = {
+                                expanded = false
+                                onShareSong()
+                            },
+                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = onToggleFavorite,
+                ) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = if (isFavorite) {
+                            "Quitar ${track.title} de favoritas"
+                        } else {
+                            "Guardar ${track.title} en favoritas"
+                        },
+                        tint = if (isFavorite) BahiaAccent else BahiaTextMuted,
+                        modifier = Modifier.size(19.dp),
                     )
                 }
             }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (isCurrentlyPlaying) BahiaTextPrimary else BahiaTextPrimary.copy(alpha = 0.92f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = track.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = BahiaTextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-
-        Box {
-            var expanded by remember { mutableStateOf(false) }
-            IconButton(onClick = { expanded = true }) {
-                Icon(Icons.Rounded.MoreHoriz, "Opciones de ${track.title}", tint = BahiaTextSecondary)
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                DropdownMenuItem(
-                    text = { Text("Pedir canción") },
-                    leadingIcon = { Icon(Icons.Rounded.MusicNote, null) },
-                    onClick = {
-                        expanded = false
-                        onRequestSong()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("Compartir") },
-                    leadingIcon = { Icon(Icons.Rounded.Share, null) },
-                    onClick = {
-                        expanded = false
-                        onShareSong()
-                    },
-                )
-            }
-        }
-
-        IconButton(
-            onClick = onToggleFavorite,
-        ) {
-            Icon(
-                imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = if (isFavorite) {
-                    "Quitar ${track.title} de favoritas"
-                } else {
-                    "Guardar ${track.title} en favoritas"
-                },
-                tint = if (isFavorite) BahiaAccent else BahiaTextMuted,
-                modifier = Modifier.size(19.dp),
-            )
-        }
-    }
+        },
+    ) { Text(track.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable
 private fun FavoriteTrackRow(
+    index: Int,
+    count: Int,
     favorite: FavoriteSong,
     onRequestThisSong: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(BahiaSurface)
-            .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = "Favorita: ${favorite.title}, de ${favorite.artist}"
-                },
-        ) {
-            Text(
-                text = favorite.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = BahiaTextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = favorite.artist,
-                style = MaterialTheme.typography.bodyMedium,
-                color = BahiaTextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(BahiaAction)
-                .semantics {
-                    role = Role.Button
-                    contentDescription = "Buscar y pedir ${favorite.title} en la emisora"
+    SegmentedListItem(
+        modifier = modifier,
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        contentPadding = PaddingValues(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        leadingContent = { SignalBadge(Icons.Rounded.Favorite, active = true) },
+        supportingContent = { Text(favorite.artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalButton(onClick = onRequestThisSong, shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.semantics { contentDescription = "Buscar y pedir ${favorite.title} en la emisora" },
+                    contentPadding = PaddingValues(horizontal = 13.dp)) { Text("Pedir") }
+                IconButton(onClick = onRemove) {
+                    Icon(Icons.Rounded.DeleteOutline, "Quitar ${favorite.title} de favoritas")
                 }
-                .clickable(onClick = onRequestThisSong)
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Pedir",
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White,
-            )
-        }
-
-        IconButton(onClick = onRemove) {
-            Icon(
-                imageVector = Icons.Rounded.DeleteOutline,
-                contentDescription = "Quitar ${favorite.title} de favoritas",
-                tint = BahiaTextMuted,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
+            }
+        },
+    ) { Text(favorite.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
 }

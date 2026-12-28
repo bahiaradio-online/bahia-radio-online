@@ -15,8 +15,8 @@ val BahiaDivider @Composable get() = MaterialTheme.colorScheme.outlineVariant
 val BahiaLiveRed @Composable get() = MaterialTheme.colorScheme.error
 
 // Solid buttons use white lettering in either theme.
-val BahiaAction = Color(0xFF145CEA)
-val BahiaInk = Color(0xFF101216)
+val BahiaAction = Color(0xFF164ACB)
+val BahiaInk = Color(0xFF101D37)
 val BahiaSignal = Color(0xFFDA321B)
 
 data class DynamicBackdropColors(

@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.bahiaradio.online.ui.components
 
 import com.bahiaradio.online.ui.theme.BahiaAction
@@ -31,7 +32,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -80,7 +82,7 @@ fun RadioAlarmBottomSheet(
     onSave: (RadioAlarmConfig) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     var enabled by remember(config) { mutableStateOf(config.enabled) }
     var hour by remember(config) { mutableIntStateOf(config.hour) }
     var minute by remember(config) { mutableIntStateOf(config.minute) }
@@ -92,7 +94,7 @@ fun RadioAlarmBottomSheet(
         sheetState = sheetState,
         containerColor = BahiaSurface,
         contentColor = BahiaTextPrimary,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = androidx.compose.foundation.shape.CornerSize(0.dp), bottomEnd = androidx.compose.foundation.shape.CornerSize(0.dp)),
     ) {
         Column(
             modifier = Modifier
@@ -116,7 +118,7 @@ fun RadioAlarmBottomSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Despertador con la radio",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = BahiaTextPrimary,
                         modifier = Modifier.semantics { heading() },
                     )
@@ -218,39 +220,13 @@ fun RadioAlarmBottomSheet(
                     AlarmDays.forEach { (isoDay, labels) ->
                         val (shortLabel, fullName) = labels
                         val isSelected = isoDay in repeatDays
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isSelected) BahiaAction else BahiaSurfaceElevated,
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isSelected) Color.White.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.10f),
-                                    shape = CircleShape,
-                                )
-                                .semantics {
-                                    role = Role.Checkbox
-                                    selected = isSelected
-                                    contentDescription = fullName
-                                    stateDescription = if (isSelected) "Seleccionado" else "No seleccionado"
-                                }
-                                .clickable {
-                                    repeatDays = if (isSelected) {
-                                        repeatDays - isoDay
-                                    } else {
-                                        repeatDays + isoDay
-                                    }
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = shortLabel,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (isSelected) Color.White else BahiaTextSecondary,
-                            )
-                        }
+                        androidx.compose.material3.FilledTonalIconToggleButton(
+                            checked = isSelected,
+                            onCheckedChange = { checked ->
+                                repeatDays = if (checked) repeatDays + isoDay else repeatDays - isoDay
+                            },
+                            modifier = Modifier.weight(1f).semantics { contentDescription = fullName },
+                        ) { Text(shortLabel, style = MaterialTheme.typography.labelLarge) }
                     }
                 }
             }
@@ -260,38 +236,11 @@ fun RadioAlarmBottomSheet(
             // Fade-in duration chips
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Subida gradual de volumen (fade-in)",
+                    text = "Subida gradual de volumen",
                     style = MaterialTheme.typography.labelLarge,
                     color = BahiaTextSecondary,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf(5, 10, 15).forEach { sec ->
-                        val chosen = fadeInSeconds == sec
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(40.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (chosen) BahiaAction else BahiaSurfaceElevated)
-                                .semantics {
-                                    role = Role.RadioButton
-                                    selected = chosen
-                                    contentDescription = "Subida gradual de $sec segundos"
-                                }
-                                .clickable { fadeInSeconds = sec },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "${sec} s",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (chosen) Color.White else BahiaTextSecondary,
-                            )
-                        }
-                    }
-                }
+                DurationChoices(listOf(5, 10, 15), fadeInSeconds, "s") { fadeInSeconds = it }
             }
 
             StudioButton(
@@ -371,7 +320,7 @@ private fun TimeStepperColumn(
 
             Text(
                 text = valueText,
-                fontSize = 30.sp,
+                fontSize = 38.sp,
                 fontWeight = FontWeight.Bold,
                 color = BahiaTextPrimary,
                 textAlign = TextAlign.Center,

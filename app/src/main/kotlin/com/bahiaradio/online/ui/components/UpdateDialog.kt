@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.bahiaradio.online.ui.components
 
 import com.bahiaradio.online.ui.theme.BahiaAction
@@ -21,7 +22,7 @@ import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -73,7 +74,6 @@ fun UpdateAvailableDialog(
                 .fillMaxWidth(0.90f)
                 .clip(RoundedCornerShape(30.dp))
                 .background(BahiaSurface)
-                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(30.dp))
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -81,16 +81,11 @@ fun UpdateAvailableDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.NewReleases,
-                    contentDescription = null,
-                    tint = BahiaAccent,
-                    modifier = Modifier.size(30.dp),
-                )
+                SignalBadge(Icons.Rounded.NewReleases, true)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Nueva actualización",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = BahiaTextPrimary,
                         modifier = Modifier.semantics { heading() },
                     )
@@ -152,11 +147,11 @@ fun UpdateAvailableDialog(
                         style = MaterialTheme.typography.labelLarge,
                         color = BahiaTextPrimary,
                     )
-                    LinearProgressIndicator(
+                    LinearWavyProgressIndicator(
                         progress = { updateState.downloadProgress.coerceIn(0f, 1f) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(6.dp)
+                            .height(16.dp)
                             .clip(RoundedCornerShape(50)),
                         color = BahiaAccent,
                         trackColor = BahiaSurfaceElevated,

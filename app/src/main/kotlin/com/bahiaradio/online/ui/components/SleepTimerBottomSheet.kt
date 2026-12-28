@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.bahiaradio.online.ui.components
 
 import androidx.compose.foundation.rememberScrollState
@@ -25,7 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,14 +59,14 @@ fun SleepTimerBottomSheet(
     onCancelTimer: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = BahiaSurface,
         contentColor = BahiaTextPrimary,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = androidx.compose.foundation.shape.CornerSize(0.dp), bottomEnd = androidx.compose.foundation.shape.CornerSize(0.dp)),
     ) {
         Column(
             modifier = Modifier
@@ -93,7 +95,7 @@ fun SleepTimerBottomSheet(
                     Column {
                         Text(
                             text = "Temporizador de apagado",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.headlineMedium,
                             color = BahiaTextPrimary,
                             modifier = Modifier.semantics { heading() },
                         )
@@ -113,23 +115,10 @@ fun SleepTimerBottomSheet(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(15, 30, 45, 60).forEach { mins ->
-                    val chosen = status.mode == SleepTimerMode.COUNTDOWN && status.selectedPresetMinutes == mins
-                    StudioButton(
-                        onClick = { onSelectMinutes(mins); onDismiss() },
-                        modifier = Modifier.weight(1f),
-                        tint = if (chosen) BahiaTextPrimary else BahiaSurfaceElevated,
-                        horizontalPadding = 0.dp,
-                        contentDescription = "$mins minutos",
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            val ink = if (chosen) BahiaSurface else BahiaTextPrimary
-                            Text("$mins", color = ink, style = MaterialTheme.typography.titleLarge)
-                            Text("min", color = ink, style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                }
+            DurationChoices(listOf(15, 30, 45, 60),
+                status.selectedPresetMinutes.takeIf { status.mode == SleepTimerMode.COUNTDOWN }, "min") {
+                onSelectMinutes(it)
+                onDismiss()
             }
 
             SleepOptionRow(

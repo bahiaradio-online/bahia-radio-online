@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.bahiaradio.online.ui.components
 
 import com.bahiaradio.online.ui.theme.BahiaAction
@@ -50,7 +51,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,14 +109,14 @@ fun SettingsBottomSheet(
     onOpenAvailableUpdate: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = BahiaSurface,
         contentColor = BahiaTextPrimary,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = androidx.compose.foundation.shape.CornerSize(0.dp), bottomEnd = androidx.compose.foundation.shape.CornerSize(0.dp)),
     ) {
         Column(
             modifier = Modifier
@@ -191,7 +193,7 @@ fun SettingsBottomSheet(
                     onClick = if (appUpdate.availableUpdate == null) onCheckUpdates else onOpenAvailableUpdate,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    if (appUpdate.isChecking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    if (appUpdate.isChecking) androidx.compose.material3.LoadingIndicator(Modifier.size(22.dp))
                     Text(if (appUpdate.availableUpdate == null) "Buscar actualizaciones" else "Ver nueva versión")
                 }
                 appUpdate.settingsStatusMessage?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
@@ -213,18 +215,14 @@ private fun SettingGroup(
 ) {
     val angle by animateFloatAsState(if (expanded) 180f else 0f)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(BahiaBackground)) {
-        Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = toggle)
-                .semantics { stateDescription = if (expanded) "Abierto" else "Cerrado" }.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp),
-        ) {
-            Icon(icon, null, tint = BahiaAccent)
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(value, style = MaterialTheme.typography.bodyMedium, color = BahiaTextSecondary)
-            }
-            Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.rotate(angle))
-        }
+        androidx.compose.material3.ListItem(
+            onClick = toggle,
+            modifier = Modifier.semantics { stateDescription = if (expanded) "Abierto" else "Cerrado" },
+            leadingContent = { SignalBadge(icon, expanded) },
+            supportingContent = { Text(value) },
+            trailingContent = { Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.rotate(angle)) },
+            colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = BahiaBackground),
+        ) { Text(title, style = MaterialTheme.typography.titleMedium) }
         AnimatedVisibility(expanded) {
             Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp), content = options)
@@ -240,44 +238,15 @@ private fun RadioOptionRow(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                if (isSelected) BahiaSurfaceElevated else Color.Transparent,
-            )
-            .semantics(mergeDescendants = true) {
-                role = Role.RadioButton
-                selected = isSelected
-            }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            imageVector = if (isSelected) {
-                Icons.Rounded.CheckCircle
-            } else {
-                Icons.Rounded.RadioButtonUnchecked
-            },
-            contentDescription = null,
-            tint = if (isSelected) BahiaAccent else BahiaTextMuted,
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleMedium,
-                color = BahiaTextPrimary,
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = BahiaTextSecondary,
-            )
-        }
-    }
+    androidx.compose.material3.ListItem(
+        selected = isSelected, onClick = onClick,
+        modifier = Modifier.semantics { role = Role.RadioButton },
+        leadingContent = {
+            Icon(if (isSelected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                null, tint = if (isSelected) BahiaAccent else BahiaTextMuted)
+        },
+        supportingContent = { Text(description) },
+    ) { Text(label, style = MaterialTheme.typography.titleMedium) }
 }
 
 @Composable

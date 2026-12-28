@@ -8,7 +8,9 @@ Aplicación oficial nativa para Android de **Bahía Radio Online** (*Siempre con
 
 ---
 
-## Características principales (`v1.6.0`)
+## Características principales (`v2.0.0`)
+
+- **Material 3 Expressive** · Portadas interactivas, controles agrupados, paleta dinámica en tonos azules y navegación con animaciones de resorte.
 
 - **Apariencia y navegación** · Tema del sistema, claro u oscuro en Ajustes → Apariencia. Las pestañas conservan los filtros y la posición de lectura. El movimiento se puede desactivar en Ajustes → Reproductor y avisos.
 

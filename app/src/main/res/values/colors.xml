@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bahia_background">#F5F7FA</color>
-    <color name="bahia_accent_blue">#145CEA</color>
-    <color name="bahia_launcher_bg">#FFFFFF</color>
+    <color name="bahia_background">#EDF3FF</color>
+    <color name="bahia_accent_blue">#164ACB</color>
+    <color name="bahia_launcher_bg">#144ACB</color>
 </resources>

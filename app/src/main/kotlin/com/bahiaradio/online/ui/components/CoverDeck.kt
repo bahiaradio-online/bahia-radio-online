@@ -1,8 +1,20 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.bahiaradio.online.ui.components
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.core.*
+import androidx.compose.animation.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import kotlin.math.sin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -29,7 +41,6 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.bahiaradio.online.R
 import kotlin.math.abs
@@ -70,89 +81,86 @@ fun CoverDeck(
     motion: Boolean = true,
     playing: Boolean = false,
     interactive: Boolean = true,
-    halo: Color = Color(0x6687B9FC),
+    halo: Color = BahiaBlue,
 ) {
-    var opened by rememberSaveable { mutableStateOf(false) }
-    val entry = remember { Animatable(if (motion && !opened) 0f else 1f) }
-    LaunchedEffect(motion) {
-        opened = true
-        if (motion) entry.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) else entry.snapTo(1f)
-    }
-    val shape = RoundedCornerShape(15)
-    val pulse = if (playing && motion) {
-        rememberInfiniteTransition(label = "Emisión").animateFloat(
-            1f, 1.035f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "Pulso",
-        )
-    } else null
+    val width = if (interactive) Modifier.fillMaxWidth() else Modifier.width(side * 2.1f)
+    val ink = Color(0xFFD4FA84)
+    val rim = MaterialShapes.Cookie12Sided.toShape()
+    val phase = if (motion && playing) rememberInfiniteTransition(label = "Señal").animateFloat(
+        0f, 6.283185f, infiniteRepeatable(tween(4800, easing = LinearEasing)), label = "Onda",
+    ) else null
+    val change: (Int) -> Unit = { onSelect((selected + it + stationCovers.size) % stationCovers.size) }
     val swipe = if (interactive) Modifier.pointerInput(selected) {
         var distance = 0f
         detectHorizontalDragGestures(
             onDragStart = { distance = 0f },
-            onHorizontalDrag = { change, delta ->
-                change.consume()
-                distance += delta
-            },
-            onDragEnd = {
-                if (abs(distance) > 24.dp.toPx()) onSelect((selected + if (distance < 0) 1 else 4) % 5)
-            },
+            onHorizontalDrag = { event, dx -> event.consume(); distance += dx },
+            onDragEnd = { if (abs(distance) > 24.dp.toPx()) change(if (distance < 0) 1 else -1) },
         )
     } else Modifier
-    Box(
-        Modifier.fillMaxWidth().height(side * 1.17f)
-            .drawBehind {
-                drawCircle(
-                    Brush.radialGradient(listOf(halo, halo.copy(alpha = 0f)), radius = size.width * 0.68f),
-                    radius = size.width * 0.68f,
-                )
-            }.then(swipe),
-        contentAlignment = Alignment.Center,
-    ) {
-        stationCovers.forEachIndexed { index, resource ->
-            val slot = (index - selected + 7) % 5 - 2
-            val position = animateFloatAsState(
-                slot.toFloat(), if (motion) spring(0.83f, 190f) else snap(), label = "Portada",
-            )
-            val action = if (slot == 0) "Ampliar reproductor" else "Portada " +
-                if (index == 3 && artworkUrl != null) "de la canción" else coverNames[index]
-            val interaction = if (interactive) Modifier.clickable(
-                role = Role.Button, onClickLabel = action,
-                onClick = { if (slot == 0) onExpand() else onSelect(index) },
-            ) else Modifier
-            Box(
-                Modifier.size(side).zIndex(2f - abs(slot))
-                    .graphicsLayer {
-                        val offset = position.value * entry.value
-                        val distance = abs(offset)
-                        translationX = offset * side.toPx() * 0.345f
-                        translationY = side.toPx() * (distance * 0.077f - 0.045f)
-                        rotationZ = offset * 10f
-                        scaleX = (1f - distance * 0.165f) * if (slot == 0) pulse?.value ?: 1f else 1f
-                        scaleY = scaleX
-                        this.shape = shape
-                        shadowElevation = (18f - distance * 5f).dp.toPx()
-                        clip = true
-                    }.clip(shape).then(interaction),
-            ) {
-                val image = stationPainter(resource)
-                val description = if (interactive) action else null
-                if (index == 3 && artworkUrl != null) {
-                    AsyncImage(
-                        artworkUrl, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
-                        error = image, placeholder = image,
-                    )
-                } else {
-                    Image(image, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    Box(width.height(side + 46.dp).clip(RoundedCornerShape(36.dp))
+        .background(Brush.linearGradient(listOf(halo, BahiaBlue))).then(swipe),
+        contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val angle = phase?.value ?: 0f
+            val path = Path()
+            repeat(9) { line ->
+                path.reset()
+                for (i in 0..100) {
+                    val t = i / 100f
+                    val y = size.height * (.46f + .115f * sin(8f * t + angle + line * .18f) + .032f * (line - 4))
+                    if (i == 0) path.moveTo(0f, y) else path.lineTo(t * size.width, y)
                 }
-                if (interactive && slot == 0) {
-                    Icon(
-                        Icons.Rounded.OpenInFull,
-                        contentDescription = null,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp)
-                            .size(32.dp).background(Color.Black.copy(alpha = 0.48f), CircleShape).padding(8.dp),
-                        tint = Color.White,
-                    )
+                drawPath(path, Color(0xFF92CBFF).copy(.58f), style = Stroke(1.5.dp.toPx()))
+            }
+            drawCircle(ink, 5.dp.toPx(), Offset(size.width * .12f, size.height * .2f))
+            drawCircle(ink, 3.dp.toPx(), Offset(size.width * .85f, size.height * .74f))
+        }
+        val action = if (interactive) Modifier.clickable(role = Role.Button, onClick = onExpand)
+            .semantics { contentDescription = "Ampliar reproductor" } else Modifier
+        AnimatedContent(selected, transitionSpec = {
+            if (motion) (fadeIn(tween(155)) + scaleIn(spring(.63f, 380f), .76f))
+                .togetherWith(fadeOut(tween(125)) + scaleOut(tween(155), .85f))
+            else EnterTransition.None togetherWith ExitTransition.None
+        }, label = "Cambiar portada", modifier = Modifier.padding(bottom = 10.dp)) { index ->
+            Box(Modifier.size(side).clip(rim).background(ink).then(action).padding(5.dp).clip(rim)) {
+                val art = stationPainter(stationCovers[index])
+                val label = if (interactive) coverNames[index] else null
+                if (index == 3 && artworkUrl != null) {
+                    AsyncImage(artworkUrl, "Portada de la canción", Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop, error = art, placeholder = art)
+                } else Image(art, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                if (interactive) Icon(Icons.Rounded.OpenInFull, null,
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).size(30.dp)
+                        .background(Color.Black.copy(.54f), CircleShape).padding(7.dp), tint = Color.White)
+            }
+        }
+        if (interactive) {
+            listOf(-1, 1).forEach { delta ->
+                val previous = delta < 0
+                FilledTonalIconButton(
+                    onClick = { change(delta) }, shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.align(if (previous) Alignment.CenterStart else Alignment.CenterEnd)
+                        .padding(horizontal = 6.dp).size(48.dp),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = Color(0xFF103380), contentColor = Color.White),
+                ) {
+                    Icon(if (previous) Icons.AutoMirrored.Rounded.KeyboardArrowLeft else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        if (previous) "Portada anterior" else "Portada siguiente")
+                }
+            }
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                stationCovers.indices.forEach { i ->
+                    val active = selected == i
+                    val length by animateDpAsState(if (active) 21.dp else 6.dp,
+                        if (motion) spring(.58f, 490f) else snap(), label = "Página")
+                    Box(Modifier.width(length).height(6.dp).clip(CircleShape)
+                        .background(if (active) ink else Color.White.copy(.52f)))
                 }
             }
         }
     }
 }
+
+private val BahiaBlue = Color(0xFF08318F)

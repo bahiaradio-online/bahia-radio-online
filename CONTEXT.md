@@ -10,7 +10,7 @@ Documento de contexto técnico, visual y de producto para continuar el desarroll
 - **Application ID / Namespace:** `com.bahiaradio.online`
 - **Repositorio público:** `https://github.com/bahiaradio-online/bahia-radio-online`
 - **Enlace inteligente / GitHub Pages:** `https://bahiaradio-online.github.io/envivo` (verificación raíz en `bahiaradio-online/bahiaradio-online.github.io/.well-known/assetlinks.json`)
-- **Versión actual:** `v1.6.0` (`versionCode = 10`, Release firmado vía GitHub Actions en GitHub Releases)
+- **Versión actual:** `v2.0.0` (`versionCode = 11`, Release firmado vía GitHub Actions en GitHub Releases)
 - **Plan de evolución:** ver `ROADMAP.md`
 - **Convención de commits:** escribir **siempre los mensajes de commit en español**.
 - **Público objetivo y criterio de UI:**
@@ -49,14 +49,13 @@ La emisora opera sobre **Broadcast One v0.84.3** (ForceLatinRadio). Todos los en
 
 ## 3. Reglas estrictas de diseño, UI y accesibilidad (NO romper)
 
-1. **Liquid Glass (`io.github.kyant0:backdrop:2.0.1`) SOLO en botones y barras flotantes (estilo Apple iOS 26):**
-   - **No aplicar** `drawBackdrop` sobre tarjetas de texto, carátulas ni filas de listas en `LazyColumn`.
-   - `Modifier.layerBackdrop(backdrop)` se coloca **únicamente** en `AmbientBackground`.
-   - En **Ajustes rápidos**, el interruptor *«Efectos Liquid Glass y fondo dinámico»* apaga `drawBackdrop` y los gradientes animados.
-2. **Proporción de botones circulares:**
-   - Todos los `LiquidGlassIconButton` y `LiquidGlassPlayButton` usan `requiredSize(size)` + `aspectRatio(1f)`.
+1. **Material 3 Expressive**
+   - Usar `MaterialExpressiveTheme`, `MotionScheme.expressive()` y los componentes de Compose Material 3.
+   - La paleta dinámica conserva los tonos azules de Bahía y el contraste en ambos temas.
+2. **Controles y movimiento**
+   - Conservar las áreas táctiles y la opción Animaciones de los ajustes del reproductor.
 3. **Accesibilidad TalkBack:**
-   - Botón central Play/Pause (`80.dp`) con `contentDescription` y `stateDescription` explícitos.
+   - Botón central Play/Pause con `contentDescription` y `stateDescription` explícitos.
    - Bloque *"Sonando ahora"* con `mergeDescendants = true` y `liveRegion = LiveRegionMode.Polite`.
    - **Nunca** poner `liveRegion` en contadores regresivos por segundo ni porcentajes de descarga 1%-a-1%.
    - Acción rápida **«¿Qué suena?»** (`RecordVoiceOver`) que anuncia canción, artista, locutor y próxima pista bajo demanda sin interrumpir el audio.

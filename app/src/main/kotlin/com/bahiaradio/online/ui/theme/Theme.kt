@@ -1,40 +1,78 @@
 package com.bahiaradio.online.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 
-private val Light = lightColorScheme(
-    primary = BahiaAction, onPrimary = Color.White,
-    secondary = Color(0xFF14597A), onSecondary = Color.White,
-    background = Color(0xFFF5F7FA), onBackground = BahiaInk,
-    surface = Color.White, onSurface = BahiaInk,
-    surfaceVariant = Color(0xFFE9EFF7), onSurfaceVariant = Color(0xFF525B68),
-    surfaceContainer = Color.White, surfaceContainerHigh = Color.White,
-    outline = Color(0xFF626D7B), outlineVariant = Color(0xFFE0E5EB),
-    error = BahiaSignal,
+private val Day = expressiveLightColorScheme().copy(
+    primary = Color(0xFF164ACB), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD6E3FF), onPrimaryContainer = Color(0xFF082D82),
+    secondary = Color(0xFF425A80), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFDCE7FC), onSecondaryContainer = Color(0xFF122F5F),
+    tertiary = Color(0xFF476600), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFD5F790), onTertiaryContainer = Color(0xFF1D3000),
+    background = Color(0xFFF3F6FF), onBackground = Color(0xFF101D37),
+    surface = Color(0xFFFBFCFF), onSurface = Color(0xFF101D37),
+    surfaceVariant = Color(0xFFE4ECFC), onSurfaceVariant = Color(0xFF485773),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFEEF3FF),
+    surfaceContainer = Color(0xFFE9F0FF), surfaceContainerHigh = Color(0xFFE1EAFD),
+    surfaceContainerHighest = Color(0xFFDBE5F9),
+    outline = Color(0xFF536280), outlineVariant = Color(0xFFBFCDE4),
+    error = Color(0xFFB22D12), surfaceTint = BahiaAction,
+)
+private val Night = darkColorScheme(
+    primary = Color(0xFFAAC7FF), onPrimary = Color(0xFF002765),
+    primaryContainer = Color(0xFF244584), onPrimaryContainer = Color(0xFFDDE8FF),
+    secondary = Color(0xFFB3C7ED), onSecondary = BahiaInk,
+    secondaryContainer = Color(0xFF2D4268), onSecondaryContainer = Color(0xFFE3ECFF),
+    tertiary = Color(0xFFD5F790), onTertiary = Color(0xFF1D3000),
+    tertiaryContainer = Color(0xFF354E18), onTertiaryContainer = Color(0xFFD5F790),
+    background = Color(0xFF0B1220), onBackground = Color(0xFFE8EEFF),
+    surface = Color(0xFF141F32), onSurface = Color(0xFFE8EEFF),
+    surfaceVariant = Color(0xFF22304A), onSurfaceVariant = Color(0xFFBDCAE2),
+    surfaceContainerLowest = Color(0xFF060D1A), surfaceContainerLow = Color(0xFF141F32),
+    surfaceContainer = Color(0xFF19263C), surfaceContainerHigh = Color(0xFF22304A),
+    surfaceContainerHighest = Color(0xFF293A56),
+    outline = Color(0xFFA8B9D7), outlineVariant = Color(0xFF3F506B),
+    error = Color(0xFFFF926C), surfaceTint = Color(0xFFAAC7FF),
 )
 
-private val Dark = darkColorScheme(
-    primary = Color(0xFF86B7FF), onPrimary = BahiaInk,
-    secondary = Color(0xFF99C5EA), onSecondary = BahiaInk,
-    background = BahiaInk, onBackground = Color(0xFFF5F7FA),
-    surface = Color(0xFF1C2027), onSurface = Color(0xFFF5F7FA),
-    surfaceVariant = Color(0xFF293443), onSurfaceVariant = Color(0xFFC1CBD9),
-    surfaceContainer = Color(0xFF1C2027), surfaceContainerHigh = Color(0xFF252D38),
-    outline = Color(0xFFA3AEBF), outlineVariant = Color(0xFF38414D),
-    error = Color(0xFFFF926C),
-)
+// Keep the station within the ocean-blue family even for very warm album artwork.
+private fun oceanSeed(color: Color): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+    val hue = if (hsv[1] < .16f) 222f else hsv[0].coerceIn(196f, 230f)
+    return Color.hsv(hue, .92f, .76f)
+}
 
 @Composable
-fun BahiaRadioTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val palette = if (dark) Dark else Light
-    MaterialTheme(colorScheme = palette, typography = BahiaTypography) {
+fun BahiaRadioTheme(
+    dark: Boolean = isSystemInDarkTheme(),
+    artwork: Color? = null,
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val device = if (Build.VERSION.SDK_INT >= 31) {
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else null
+    val seed = artwork ?: device?.primary ?: BahiaAction
+    val palette = remember(dark, seed) {
+        val base = if (dark) Night else Day
+        val ocean = oceanSeed(seed)
+        base.copy(
+            primary = lerp(base.primary, ocean, if (dark) .09f else .4f),
+            primaryContainer = lerp(base.primaryContainer, ocean, if (dark) .22f else .09f),
+            secondaryContainer = lerp(base.secondaryContainer, ocean, .06f),
+            background = lerp(base.background, ocean, .025f),
+            surfaceTint = lerp(base.primary, ocean, .12f),
+        )
+    }
+    MaterialExpressiveTheme(colorScheme = palette, motionScheme = MotionScheme.expressive(), typography = BahiaTypography) {
         CompositionLocalProvider(LocalContentColor provides palette.onBackground, content = content)
     }
 }

@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.bahiaradio.online.ui.components
 
 import com.bahiaradio.online.ui.theme.BahiaAction
@@ -196,17 +197,16 @@ fun FirstLaunchPermissionsDialog(
                 .fillMaxWidth(0.92f)
                 .clip(RoundedCornerShape(30.dp))
                 .background(BahiaSurface)
-                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(30.dp))
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CoverDeck(0, 116.dp, {}, {}, interactive = false)
+            CoverDeck(0, 108.dp, {}, {}, interactive = false)
 
             Text(
                 text = "Bienvenido a Bahía",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineMedium,
                 color = BahiaTextPrimary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() },
@@ -303,7 +303,7 @@ private fun PermissionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(BahiaSurfaceElevated)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
@@ -317,7 +317,7 @@ private fun PermissionRow(
         Icon(
             imageVector = if (granted) Icons.Rounded.CheckCircle else icon,
             contentDescription = null,
-            tint = if (granted) Color(0xFF137848) else BahiaAccent,
+            tint = if (granted) MaterialTheme.colorScheme.tertiary else BahiaAccent,
             modifier = Modifier.size(22.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -335,7 +335,7 @@ private fun PermissionRow(
         Text(
             text = if (granted) "Listo" else "Activar",
             style = MaterialTheme.typography.labelMedium,
-            color = if (granted) Color(0xFF137848) else BahiaAccent,
+            color = if (granted) MaterialTheme.colorScheme.tertiary else BahiaAccent,
         )
     }
 }

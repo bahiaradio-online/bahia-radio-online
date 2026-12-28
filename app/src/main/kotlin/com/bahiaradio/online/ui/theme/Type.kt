@@ -16,6 +16,10 @@ val BahiaFont = FontFamily(
 )
 
 val BahiaTypography = Typography(
+    displaySmall = TextStyle(fontFamily = BahiaFont, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-1.5).sp),
+    headlineSmall = TextStyle(fontFamily = BahiaFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = (-0.6).sp),
+    titleSmall = TextStyle(fontFamily = BahiaFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = BahiaFont, fontSize = 12.sp, lineHeight = 16.sp),
     headlineLarge = TextStyle(
         fontFamily = BahiaFont,
         fontWeight = FontWeight.Bold,

@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
                     else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
-            BahiaRadioTheme(dark) {
+            BahiaRadioTheme(dark, state.dynamicColors.accent.takeIf { state.metadata.artworkUrl != null }) {
                 StationImages { BahiaRadioApp(viewModel = radioViewModel, uiState = state) }
             }
         }
