@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.bahiaradio.online.ui.AppUpdateUiState
-import com.bahiaradio.online.ui.theme.BahiaAccentBlue
+import com.bahiaradio.online.ui.theme.BahiaAccent
 import com.bahiaradio.online.ui.theme.BahiaLiveRed
 import com.bahiaradio.online.ui.theme.BahiaSurface
 import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
@@ -83,7 +83,7 @@ fun UpdateAvailableDialog(
                 Icon(
                     imageVector = Icons.Rounded.NewReleases,
                     contentDescription = null,
-                    tint = BahiaAccentBlue,
+                    tint = BahiaAccent,
                     modifier = Modifier.size(30.dp),
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -103,7 +103,7 @@ fun UpdateAvailableDialog(
                             }
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        color = BahiaAccentBlue,
+                        color = BahiaAccent,
                     )
                 }
             }
@@ -157,7 +157,7 @@ fun UpdateAvailableDialog(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(50)),
-                        color = BahiaAccentBlue,
+                        color = BahiaAccent,
                         trackColor = BahiaSurfaceElevated,
                     )
                 }
@@ -168,8 +168,8 @@ fun UpdateAvailableDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(BahiaAccentBlue.copy(alpha = 0.16f))
-                        .border(1.dp, BahiaAccentBlue.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                        .background(BahiaAccent.copy(alpha = 0.16f))
+                        .border(1.dp, BahiaAccent.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
                         .semantics(mergeDescendants = true) {
                             liveRegion = LiveRegionMode.Polite
                         }
@@ -208,7 +208,7 @@ fun UpdateAvailableDialog(
                 if (updateState.downloadedApkFile != null) {
                     StudioButton(
                         onClick = onInstallDownloaded,
-                        tint = BahiaAccentBlue,
+                        tint = BahiaAccent,
                         modifier = Modifier.fillMaxWidth(),
                         contentDescription = "Instalar actualización descargada ahora",
                     ) {
@@ -229,7 +229,7 @@ fun UpdateAvailableDialog(
                         onClick = {
                             if (!updateState.isDownloading) onDownloadAndInstall()
                         },
-                        tint = BahiaAccentBlue,
+                        tint = BahiaAccent,
                         modifier = Modifier.fillMaxWidth(),
                         contentDescription = "Descargar e instalar versión ${update.versionTag}",
                     ) {

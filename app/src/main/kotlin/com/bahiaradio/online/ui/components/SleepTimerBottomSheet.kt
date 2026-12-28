@@ -1,5 +1,7 @@
 package com.bahiaradio.online.ui.components
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.bahiaradio.online.player.SleepTimerMode
 import com.bahiaradio.online.player.SleepTimerStatus
-import com.bahiaradio.online.ui.theme.BahiaAccentBlue
+import com.bahiaradio.online.ui.theme.BahiaAccent
 import com.bahiaradio.online.ui.theme.BahiaLiveRed
 import com.bahiaradio.online.ui.theme.BahiaSurface
 import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
@@ -67,6 +69,7 @@ fun SleepTimerBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -84,7 +87,7 @@ fun SleepTimerBottomSheet(
                     Icon(
                         imageVector = Icons.Rounded.Bedtime,
                         contentDescription = null,
-                        tint = BahiaAccentBlue,
+                        tint = BahiaAccent,
                         modifier = Modifier.size(24.dp),
                     )
                     Column {
@@ -102,7 +105,7 @@ fun SleepTimerBottomSheet(
                                 "El volumen bajará suavemente antes de pausar"
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (status.isActive) BahiaAccentBlue else BahiaTextSecondary,
+                            color = if (status.isActive) BahiaAccent else BahiaTextSecondary,
                         )
                     }
                 }
@@ -110,20 +113,23 @@ fun SleepTimerBottomSheet(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            val presets = listOf(15, 30, 45, 60)
-            presets.forEach { mins ->
-                val isSelected = status.mode == SleepTimerMode.COUNTDOWN &&
-                    status.selectedPresetMinutes == mins
-                SleepOptionRow(
-                    title = "$mins minutos",
-                    subtitle = "Pausa automáticamente en $mins minutos",
-                    icon = Icons.Rounded.Timer,
-                    isSelected = isSelected,
-                    onClick = {
-                        onSelectMinutes(mins)
-                        onDismiss()
-                    },
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(15, 30, 45, 60).forEach { mins ->
+                    val chosen = status.mode == SleepTimerMode.COUNTDOWN && status.selectedPresetMinutes == mins
+                    StudioButton(
+                        onClick = { onSelectMinutes(mins); onDismiss() },
+                        modifier = Modifier.weight(1f),
+                        tint = if (chosen) BahiaTextPrimary else BahiaSurfaceElevated,
+                        horizontalPadding = 0.dp,
+                        contentDescription = "$mins minutos",
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            val ink = if (chosen) Color.White else BahiaTextPrimary
+                            Text("$mins", color = ink, style = MaterialTheme.typography.titleLarge)
+                            Text("min", color = ink, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
             }
 
             SleepOptionRow(
@@ -192,7 +198,7 @@ private fun SleepOptionRow(
         Icon(
             imageVector = if (isSelected) Icons.Rounded.CheckCircle else icon,
             contentDescription = null,
-            tint = if (isSelected) BahiaAccentBlue else BahiaTextMuted,
+            tint = if (isSelected) BahiaAccent else BahiaTextMuted,
             modifier = Modifier.size(22.dp),
         )
         Column(modifier = Modifier.weight(1f)) {

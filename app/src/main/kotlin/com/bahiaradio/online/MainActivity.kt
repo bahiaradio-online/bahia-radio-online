@@ -201,6 +201,9 @@ private fun BahiaRadioApp(
                     onRequestSong = { viewModel.openSongRequest() },
                     onOpenUrl = openExternalUrl,
                     onOpenSettings = viewModel::openSettings,
+                    onStream = viewModel::setStreamPreference,
+                    onProfile = viewModel::setAudioProfile,
+                    onAlarm = viewModel::openRadioAlarm,
                 )
 
                 else -> StationHistoryScreen(
@@ -226,6 +229,7 @@ private fun BahiaRadioApp(
             uiState = uiState,
             onSelect = viewModel::selectTab,
             onPlay = viewModel::togglePlayPause,
+            onRequest = { viewModel.openSongRequest() },
         )
     }
 

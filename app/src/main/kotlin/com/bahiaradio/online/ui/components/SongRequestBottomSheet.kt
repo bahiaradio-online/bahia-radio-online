@@ -52,7 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bahiaradio.online.data.RequestableTrack
 import com.bahiaradio.online.ui.SongRequestUiState
-import com.bahiaradio.online.ui.theme.BahiaAccentBlue
+import com.bahiaradio.online.ui.theme.BahiaAccent
 import com.bahiaradio.online.ui.theme.BahiaDivider
 import com.bahiaradio.online.ui.theme.BahiaLiveRed
 import com.bahiaradio.online.ui.theme.BahiaSurface
@@ -89,7 +89,7 @@ fun SongRequestBottomSheet(
                 .padding(horizontal = 22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Header
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -104,7 +104,7 @@ fun SongRequestBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Busca en el catálogo oficial de Bahía Radio Online",
+                        text = "Elige un tema para la cabina",
                         style = MaterialTheme.typography.bodyMedium,
                         color = BahiaTextSecondary,
                     )
@@ -165,9 +165,9 @@ fun SongRequestBottomSheet(
                         unfocusedTextColor = BahiaTextPrimary,
                         focusedContainerColor = BahiaSurfaceElevated,
                         unfocusedContainerColor = BahiaSurfaceElevated,
-                        focusedBorderColor = BahiaAccentBlue,
+                        focusedBorderColor = BahiaAccent,
                         unfocusedBorderColor = BahiaTextMuted.copy(alpha = 0.35f),
-                        cursorColor = BahiaAccentBlue,
+                        cursorColor = BahiaAccent,
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(
@@ -183,8 +183,8 @@ fun SongRequestBottomSheet(
                         keyboardController?.hide()
                         onSearch()
                     },
-                    size = 50.dp,
-                    tint = BahiaAccentBlue,
+                    size = 52.dp,
+                    tint = BahiaAccent,
                     contentDescription = "Buscar canciones en la emisora",
                 ) {
                     if (state.isSearching) {
@@ -206,7 +206,7 @@ fun SongRequestBottomSheet(
 
             // Live feedback banner (confirmation or station rate limit)
             state.feedbackMessage?.let { feedback ->
-                val accent = if (state.feedbackIsError) BahiaLiveRed else BahiaAccentBlue
+                val accent = if (state.feedbackIsError) BahiaLiveRed else BahiaAccent
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -259,15 +259,10 @@ fun SongRequestBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(24.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MusicNote,
-                            contentDescription = null,
-                            tint = BahiaTextMuted,
-                            modifier = Modifier.size(40.dp),
-                        )
+                        CoverDeck(0, 110.dp, {}, {}, interactive = false)
                         Text(
                             text = if (state.summaryMessage == null) {
-                                "Escribe el nombre de tu canción o artista favorito y toca Buscar."
+                                "Busca una canción por título o artista."
                             } else {
                                 "Prueba con otra palabra clave o el nombre del artista."
                             },
@@ -349,7 +344,7 @@ private fun RequestableTrackRow(
                     onRequest()
                 }
             },
-            tint = if (isRequested) Color(0xFF1A7F4B) else BahiaAccentBlue,
+            tint = if (isRequested) Color(0xFF1A7F4B) else BahiaAccent,
             horizontalPadding = 14.dp,
             minHeight = 40.dp,
             contentDescription = if (isRequested) {

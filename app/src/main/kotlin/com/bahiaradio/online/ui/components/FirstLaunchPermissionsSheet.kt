@@ -62,7 +62,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.bahiaradio.online.R
-import com.bahiaradio.online.ui.theme.BahiaAccentBlue
+import com.bahiaradio.online.ui.theme.BahiaAccent
 import com.bahiaradio.online.ui.theme.BahiaSurface
 import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
@@ -201,11 +201,7 @@ fun FirstLaunchPermissionsDialog(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.bahia),
-                contentDescription = null,
-                modifier = Modifier.size(84.dp).clip(RoundedCornerShape(20.dp)),
-            )
+            CoverDeck(0, 116.dp, {}, {}, interactive = false)
 
             Text(
                 text = "Bienvenido a Bahía",
@@ -216,7 +212,7 @@ fun FirstLaunchPermissionsDialog(
             )
 
             Text(
-                text = "Elige cómo quieres escuchar la radio. Puedes cambiar estos permisos en Ajustes.",
+                text = "Puedes configurar estos permisos ahora o más tarde en Ajustes.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = BahiaTextSecondary,
                 textAlign = TextAlign.Center,
@@ -226,8 +222,8 @@ fun FirstLaunchPermissionsDialog(
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 PermissionRow(
-                    title = "Notificaciones y pantalla bloqueada",
-                    subtitle = "Muestra controles de Play/Pausa, avisos de cabina y recordatorios",
+                    title = "Notificaciones",
+                    subtitle = "Controles, avisos de cabina y recordatorios",
                     icon = Icons.Rounded.Notifications,
                     granted = status.notificationsGranted,
                     onClick = requestNotifications,
@@ -235,7 +231,7 @@ fun FirstLaunchPermissionsDialog(
             }
 
             PermissionRow(
-                title = "Actualizaciones automáticas",
+                title = "Actualizaciones",
                 subtitle = "Instala nuevas versiones de la radio desde la app",
                 icon = Icons.Rounded.SystemUpdate,
                 granted = status.installUpdatesGranted,
@@ -243,8 +239,8 @@ fun FirstLaunchPermissionsDialog(
             )
 
             PermissionRow(
-                title = "Reproducción sin cortes",
-                subtitle = "Evita que Android apague la radio con la pantalla bloqueada",
+                title = "Segundo plano",
+                subtitle = "Sigue escuchando con la pantalla bloqueada",
                 icon = Icons.Rounded.BatteryChargingFull,
                 granted = status.batteryUnrestricted,
                 onClick = requestBatteryExemption,
@@ -256,7 +252,7 @@ fun FirstLaunchPermissionsDialog(
                 status.allGranted -> "¡Todo listo! Empezar a escuchar"
                 !status.notificationsGranted -> "Permitir notificaciones"
                 !status.installUpdatesGranted -> "Permitir actualizaciones"
-                else -> "Permitir segundo plano sin cortes"
+                else -> "Permitir segundo plano"
             }
 
             StudioButton(
@@ -268,7 +264,7 @@ fun FirstLaunchPermissionsDialog(
                         !status.batteryUnrestricted -> requestBatteryExemption()
                     }
                 },
-                tint = if (status.allGranted) Color(0xFF1A7F4B) else BahiaAccentBlue,
+                tint = if (status.allGranted) Color(0xFF1A7F4B) else BahiaAccent,
                 modifier = Modifier.fillMaxWidth(),
                 contentDescription = primaryLabel,
             ) {
@@ -320,7 +316,7 @@ private fun PermissionRow(
         Icon(
             imageVector = if (granted) Icons.Rounded.CheckCircle else icon,
             contentDescription = null,
-            tint = if (granted) Color(0xFF137848) else BahiaAccentBlue,
+            tint = if (granted) Color(0xFF137848) else BahiaAccent,
             modifier = Modifier.size(22.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -338,7 +334,7 @@ private fun PermissionRow(
         Text(
             text = if (granted) "Listo" else "Activar",
             style = MaterialTheme.typography.labelMedium,
-            color = if (granted) Color(0xFF137848) else BahiaAccentBlue,
+            color = if (granted) Color(0xFF137848) else BahiaAccent,
         )
     }
 }

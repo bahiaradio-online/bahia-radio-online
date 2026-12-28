@@ -1,10 +1,10 @@
 package com.bahiaradio.online.ui.screens
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -15,15 +15,13 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -32,16 +30,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.bahiaradio.online.R
-import com.bahiaradio.online.data.StationConfig
+import com.bahiaradio.online.data.*
 import com.bahiaradio.online.ui.RadioUiState
-import com.bahiaradio.online.ui.components.LiveWaveformBar
-import com.bahiaradio.online.ui.components.PlayControl
-import com.bahiaradio.online.ui.components.StationActions
+import com.bahiaradio.online.ui.components.*
 import com.bahiaradio.online.ui.theme.*
 
 @Composable
@@ -56,9 +53,23 @@ fun NowPlayingScreen(
     onRequestSong: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onStream: (StreamPreference) -> Unit,
+    onProfile: (AudioProfile) -> Unit,
+    onAlarm: () -> Unit,
 ) {
     val metadata = uiState.metadata
     val view = LocalView.current
+    val context = view.context
+    val artPrefs = remember(context) { context.getSharedPreferences("art", 0) }
+    var cover by rememberSaveable { mutableIntStateOf(artPrefs.getInt("cover", 0)) }
+    var focus by rememberSaveable { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
+    var signal by remember { mutableStateOf(false) }
+    var profiles by remember { mutableStateOf(false) }
+    val effects = uiState.preferences.playerEffectsEnabled
+    val title = metadata.currentTrack?.title ?: StationConfig.STATION_NAME
+    val artist = metadata.currentTrack?.artist?.ifBlank { null } ?: StationConfig.STATION_SLOGAN
+
     LaunchedEffect(uiState.announcementSeq) {
         val message = uiState.whatIsPlayingAnnouncement
         if (uiState.announcementSeq > 0 && !message.isNullOrBlank()) {
@@ -68,176 +79,155 @@ fun NowPlayingScreen(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
-        val compact = maxHeight < 620.dp
-        val artSize = minOf(maxWidth * 0.64f, (maxHeight * 0.37f).coerceIn(152.dp, 348.dp))
-        val space = if (compact) 12.dp else 20.dp
+        val side = minOf(maxWidth * 0.44f, (maxHeight * 0.31f).coerceIn(135.dp, 295.dp))
+        val space = if (maxHeight < 620.dp) 8.dp else 16.dp
         Column(
-            Modifier.widthIn(max = 560.dp).fillMaxWidth()
-                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.ic_bahia_logo), null, Modifier.size(36.dp))
+            Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.ic_bahia_logo), null, Modifier.size(34.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Bahía Radio", fontFamily = BahiaFont, fontWeight = FontWeight.Bold,
-                    fontSize = 21.sp, letterSpacing = (-0.9).sp, color = BahiaTextPrimary,
+                    fontSize = 22.sp, letterSpacing = (-1).sp, color = BahiaTextPrimary,
                     modifier = Modifier.weight(1f))
-                IconButton(onClick = onOpenSleepTimer) {
-                    Icon(Icons.Rounded.Bedtime, "Temporizador", tint = if (uiState.sleepTimer.isActive) BahiaAccentBlue else BahiaTextPrimary)
-                }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Rounded.Tune, "Ajustes", tint = BahiaTextPrimary)
+                IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Tune, "Ajustes") }
+                Box {
+                    IconButton(onClick = { more = true }, modifier = Modifier.background(Color.White, CircleShape)) {
+                        Icon(Icons.Rounded.MoreHoriz, "Más opciones")
+                    }
+                    DropdownMenu(expanded = more, onDismissRequest = { more = false },
+                        shape = RoundedCornerShape(24.dp), containerColor = Color.White) {
+                        DropdownMenuItem(text = { Text("Vista inmersiva") }, leadingIcon = { Icon(Icons.Rounded.Fullscreen, null) },
+                            onClick = { more = false; focus = true })
+                        DropdownMenuItem(text = { Text("¿Qué suena?") }, leadingIcon = { Icon(Icons.Rounded.GraphicEq, null) },
+                            onClick = { more = false; onAnnounceWhatIsPlaying() })
+                        DropdownMenuItem(text = { Text("Despertador") }, leadingIcon = { Icon(Icons.Rounded.Alarm, null) },
+                            onClick = { more = false; onAlarm() })
+                        DropdownMenuItem(text = { Text("Reconectar") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) },
+                            onClick = { more = false; onReconnect() })
+                    }
                 }
             }
             Spacer(Modifier.height(space))
-            RecordSleeve(uiState, artSize)
+            // Adapt the intensity to live artwork while keeping the station's blue hue.
+            val haloAlpha = if (cover == 3 && metadata.artworkUrl != null) {
+                0.25f + uiState.dynamicColors.accent.luminance() * 0.3f
+            } else 0.4f
+            CoverDeck(cover, side, {
+                cover = it
+                artPrefs.edit().putInt("cover", it).apply()
+            }, { focus = true }, metadata.artworkUrl, effects, uiState.isPlaying,
+                halo = Color(0xFF87B9FC).copy(alpha = haloAlpha))
             Spacer(Modifier.height(space))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.background(Color(0xFFFFE6E9), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(7.dp).background(BahiaLiveRed, CircleShape))
-                    Spacer(Modifier.width(7.dp))
-                    Text(if (metadata.isOnline) "En vivo" else "Sin señal",
-                        color = BahiaLiveRed, style = MaterialTheme.typography.labelMedium)
-                }
-                TextButton(onClick = onOpenSettings) {
-                    Icon(Icons.Rounded.SignalCellularAlt, null, Modifier.size(18.dp))
-                    Text(uiState.activeStream.label, color = BahiaTextSecondary)
-                    Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(18.dp))
+            Row(
+                Modifier.clip(CircleShape).background(Color.White).padding(start = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(8.dp).background(if (metadata.isOnline) BahiaLiveRed else BahiaTextMuted, CircleShape))
+                Spacer(Modifier.width(7.dp))
+                Text(if (metadata.isOnline) "En vivo" else "Sin señal", color = BahiaTextPrimary, style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.width(12.dp))
+                VerticalDivider(Modifier.height(14.dp), color = BahiaDivider)
+                Box {
+                    TextButton(onClick = { signal = true }) {
+                        Text(uiState.activeStream.label, color = BahiaTextSecondary, style = MaterialTheme.typography.labelMedium)
+                        Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(17.dp))
+                    }
+                    ChoiceMenu(signal, { signal = false }, StreamPreference.entries, uiState.preferences.streamPreference,
+                        { it.label }, { it.description }, onStream)
                 }
             }
             if (metadata.djName.isNotBlank()) {
-                Text("En cabina · ${metadata.djName}", style = MaterialTheme.typography.labelLarge, color = BahiaAccentBlue)
+                Text("En cabina · ${metadata.djName}", style = MaterialTheme.typography.labelLarge, color = BahiaAccent)
             }
-            Spacer(Modifier.height(6.dp))
-            AnimatedContent(metadata.currentTrack, label = "pista") { track ->
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        track?.title ?: StationConfig.STATION_NAME,
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontSize = if ((track?.title?.length ?: 0) > 22) 24.sp else 30.sp,
-                        letterSpacing = (-1).sp, textAlign = TextAlign.Center, color = BahiaTextPrimary,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        track?.artist?.ifBlank { null } ?: StationConfig.STATION_SLOGAN,
-                        style = MaterialTheme.typography.bodyLarge, fontSize = 18.sp,
-                        color = BahiaTextSecondary, textAlign = TextAlign.Center,
-                    )
+            Spacer(Modifier.height(10.dp))
+            AnimatedContent(title to artist, label = "Pista") { (song, singer) ->
+                Column(Modifier.padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(song, style = MaterialTheme.typography.headlineLarge,
+                        fontSize = if (song.length > 22) 24.sp else 31.sp,
+                        letterSpacing = (-1.3).sp, textAlign = TextAlign.Center, color = BahiaTextPrimary,
+                        modifier = Modifier.semantics { heading() })
+                    Spacer(Modifier.height(5.dp))
+                    Text(singer, style = MaterialTheme.typography.bodyLarge, fontSize = 17.sp,
+                        color = BahiaTextSecondary, textAlign = TextAlign.Center)
                 }
             }
             Spacer(Modifier.height(space))
-            LiveWaveformBar(
-                metadata.elapsedSeconds, metadata.durationSeconds, metadata.fetchedAtElapsedRealtimeMs,
-                uiState.isPlaying && uiState.preferences.playerEffectsEnabled, BahiaAccentBlue,
-            )
+            LiveWaveformBar(metadata.elapsedSeconds, metadata.durationSeconds, metadata.fetchedAtElapsedRealtimeMs,
+                uiState.isPlaying && effects, BahiaTextPrimary, Modifier.padding(horizontal = 36.dp))
             Spacer(Modifier.height(space))
             Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
+                Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onReconnect) {
-                    Icon(Icons.Rounded.Refresh, "Reconectar", tint = BahiaTextSecondary)
+                IconButton(onClick = onOpenSleepTimer) {
+                    Icon(Icons.Rounded.Bedtime, "Temporizador", tint = if (uiState.sleepTimer.isActive) BahiaAccent else BahiaTextSecondary)
                 }
-                val saved = uiState.isCurrentTrackFavorite
-                FilledTonalIconToggleButton(
-                    checked = saved, onCheckedChange = { onToggleFavorite() }, enabled = metadata.currentTrack != null,
-                    colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
-                        containerColor = Color.White, checkedContainerColor = Color(0xFFFFE6E9),
-                        contentColor = BahiaTextPrimary, checkedContentColor = BahiaLiveRed,
-                    ),
-                ) {
-                    AnimatedContent(saved, label = "favorita") {
+                IconToggleButton(checked = uiState.isCurrentTrackFavorite,
+                    onCheckedChange = { onToggleFavorite() }, enabled = metadata.currentTrack != null) {
+                    AnimatedContent(uiState.isCurrentTrackFavorite, label = "Favorita") {
                         Icon(if (it) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            if (it) "Quitar de favoritas" else "Guardar en favoritas")
+                            if (it) "Quitar de favoritas" else "Guardar en favoritas", Modifier.size(27.dp),
+                            tint = if (it) BahiaAccent else BahiaTextPrimary)
                     }
                 }
                 PlayControl(uiState, onTogglePlayPause)
-                FilledTonalIconButton(onClick = onShare, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.White)) {
-                    Icon(Icons.Rounded.Share, "Compartir", tint = BahiaTextPrimary)
-                }
-                IconButton(onClick = onAnnounceWhatIsPlaying) {
-                    Icon(Icons.Rounded.GraphicEq, "¿Qué suena?", tint = BahiaTextSecondary)
-                }
-            }
-            listOfNotNull(
-                uiState.statusNotice, uiState.whatIsPlayingAnnouncement,
-                uiState.sleepTimer.takeIf { it.isActive }?.let { "Temporizador · ${it.formattedBadge()}" },
-            ).forEach {
-                Text(it, style = MaterialTheme.typography.labelLarge, color = BahiaAccentBlue,
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
-            }
-            metadata.nextTrack?.let { next ->
-                Row(
-                    Modifier.padding(top = space),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, Modifier.size(22.dp), tint = BahiaAccentBlue)
-                    Text("A continuación", color = BahiaTextPrimary, style = MaterialTheme.typography.labelMedium)
-                    Text(next.displayLine, style = MaterialTheme.typography.labelMedium, color = BahiaTextSecondary,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, "Compartir") }
+                Box {
+                    IconButton(onClick = { profiles = true }) { Icon(Icons.Rounded.Equalizer, "Perfil de sonido", tint = BahiaTextSecondary) }
+                    ChoiceMenu(profiles, { profiles = false }, AudioProfile.entries, uiState.preferences.audioProfile,
+                        { it.label }, { it.description }, onProfile)
                 }
             }
-            Spacer(Modifier.height(30.dp))
-            StationActions(onRequestSong) {
-                onOpenUrl(StationConfig.buildWhatsAppGreetingUrl(metadata.currentTrack?.displayLine))
+            Column(Modifier.padding(horizontal = 20.dp).animateContentSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                listOfNotNull(uiState.statusNotice, uiState.whatIsPlayingAnnouncement,
+                    uiState.sleepTimer.takeIf { it.isActive }?.let { "Temporizador · ${it.formattedBadge()}" }
+                ).forEach {
+                    Text(it, style = MaterialTheme.typography.labelLarge, color = BahiaAccent,
+                        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
+                }
+                metadata.nextTrack?.let { next ->
+                    Row(Modifier.padding(top = space), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, Modifier.size(20.dp), tint = BahiaAccent)
+                        Text("Después", color = BahiaTextPrimary, style = MaterialTheme.typography.labelMedium)
+                        Text(next.displayLine, style = MaterialTheme.typography.labelMedium, color = BahiaTextSecondary,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Spacer(Modifier.height(space + 10.dp))
+                StationActions(onRequestSong) {
+                    onOpenUrl(StationConfig.buildWhatsAppGreetingUrl(metadata.currentTrack?.displayLine))
+                }
             }
-            Spacer(Modifier.height(16.dp))
         }
     }
-}
-
-@Composable
-private fun RecordSleeve(state: RadioUiState, size: Dp) {
-    val animate = state.preferences.playerEffectsEnabled
-    val spin = remember { Animatable(0f) }
-    LaunchedEffect(state.isPlaying, animate) {
-        if (state.isPlaying && animate) {
-            spin.animateTo(spin.value + 360f, infiniteRepeatable(tween(7200, easing = LinearEasing)))
-        }
-    }
-    val reveal = remember { Animatable(if (animate) 0f else 1f) }
-    LaunchedEffect(Unit) { reveal.animateTo(1f, tween(740, easing = FastOutSlowInEasing)) }
-    val shape = RoundedCornerShape(7)
-    Box(Modifier.size(size * 1.33f, size), contentAlignment = Alignment.CenterStart) {
-        Canvas(
-            Modifier.size(size * 0.94f)
-                .graphicsLayer {
-                    translationX = size.toPx() * (0.03f + 0.36f * reveal.value)
-                    rotationZ = spin.value
+    if (focus) {
+        Dialog(onDismissRequest = { focus = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                val fallback = painterResource(stationCovers[cover])
+                AsyncImage(metadata.artworkUrl.takeIf { cover == 3 }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                    fallback = fallback, error = fallback, placeholder = fallback)
+                Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(0.3f),
+                    Color.Transparent, Color.Black.copy(0.95f)))).padding(22.dp)) {
+                    IconButton(onClick = { focus = false }, modifier = Modifier.background(Color.Black.copy(0.42f), CircleShape)) {
+                        Icon(Icons.Rounded.KeyboardArrowDown, "Minimizar", tint = Color.White)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(title, color = Color.White, style = MaterialTheme.typography.headlineLarge,
+                        maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(artist, color = Color.White, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+                    Spacer(Modifier.height(22.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        PlayControl(uiState, onTogglePlayPause, compact = true)
+                        LiveWaveformBar(metadata.elapsedSeconds, metadata.durationSeconds, metadata.fetchedAtElapsedRealtimeMs,
+                            uiState.isPlaying && effects, Color.White, Modifier.weight(1f))
+                        IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, "Compartir", tint = Color.White) }
+                    }
                 }
-                .shadow(8.dp, CircleShape),
-        ) {
-            val radius = this.size.minDimension / 2
-            val black = Color(0xFF090A10)
-            val reflection = Color(0xFF383944)
-            drawCircle(Brush.sweepGradient(listOf(black, reflection, black, black, reflection, black, black)))
-            for (ring in 18..49) {
-                drawCircle(Color.White.copy(alpha = 0.14f), radius * ring / 50, style = Stroke(0.45.dp.toPx()))
             }
-            drawCircle(Color(0xFFFF9469), radius * 0.28f)
         }
-        val fallback = painterResource(R.drawable.bahia)
-        AnimatedContent(
-            targetState = state.metadata.artworkUrl,
-            modifier = Modifier.size(size)
-                .shadow(18.dp, shape, spotColor = lerp(BahiaDeepOcean, state.dynamicColors.primaryGlow, 0.65f))
-                .clip(shape),
-            label = "portada",
-        ) { url ->
-            AsyncImage(
-                model = url, contentDescription = null, modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop, placeholder = fallback, fallback = fallback, error = fallback,
-            )
-        }
-        Icon(
-            painterResource(R.drawable.ic_bahia_logo), null, tint = Color.White,
-            modifier = Modifier.align(Alignment.BottomStart).padding(size * 0.06f).size(size * 0.12f),
-        )
     }
 }

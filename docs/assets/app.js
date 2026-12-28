@@ -39,47 +39,56 @@ const assets = new URL(".", document.currentScript.src).href;
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="${assets}icons.svg#${name}"/></svg>`;
 const requestPage = document.body.dataset.route === "pedir";
 
+const covers = ["cover0", "cover2", "cover3", "gear3", "cover1"];
+const coverLabels = ["Frecuencia", "Marea", "Velocidad", "Concierto", "Eclipse"];
+const catalogUrl = query => STATION.requestUrl + (query ? "?busca=" + encodeURIComponent(query) : "");
+
 document.body.insertAdjacentHTML("afterbegin", `
   <a class="skip" href="#radio">Ir al reproductor</a>
   <div id="live-announcer" class="sr" aria-live="polite"></div>
-  <header>
-    <div class="shell mast">
-      <a class="brand" href="#radio"><img src="${assets}bahia-logo.svg" width="44" height="44" alt="">Bahía Radio</a>
-      <nav aria-label="Radio">
-        <a href="#radio" aria-current="page">${icon("radio")} En vivo</a>
-        <button data-panel="history">${icon("history")} Historial</button>
-        <button data-panel="favorites">${icon("heart")} Favoritas</button>
-      </nav>
-      <div class="tools">
-        <button id="theme" class="round" aria-label="Cambiar tema">${icon("moon")}</button>
-        <a class="download" aria-label="Descargar app Android" id="apk-download-top" href="${STATION.githubReleasesUrl}">${icon("download")} Descargar app</a>
-      </div>
+  <header class="shell">
+    <a class="brand" href="#radio"><img src="${assets}bahia-logo.svg" alt="">Bahía Radio</a>
+    <nav aria-label="Secciones">
+      <a href="#radio" aria-current="page">${icon("radio")} En vivo</a>
+      <button data-panel="history">${icon("history")} Historial</button>
+      <button class="add" data-panel="request" aria-label="Pedir canción">${icon("plus")}</button>
+      <button data-panel="favorites">${icon("heart")} Favoritas</button>
+      <button class="agenda" data-panel="schedule">${icon("calendar-days")} Agenda</button>
+    </nav>
+    <div class="tools">
+      <button class="round" id="theme" aria-label="Cambiar tema">${icon("moon")}</button>
+      <a class="primary" id="apk-download-top" aria-label="Descargar app Android" href="${STATION.githubReleasesUrl}">${icon("download")} <span>Descargar app</span></a>
     </div>
   </header>
-  <main class="shell">
+  <main>
     <section id="radio" aria-label="Reproductor en vivo">
-      <div class="sleeve">
-        <div class="disc"></div>
-        <div class="cover">
-          <img id="artwork-fallback" src="${assets}bahia.webp" alt="Atardecer sobre la bahía">
-          <img id="artwork-img" hidden alt="">
-          <img class="watermark" src="${assets}bahia-logo.svg" alt="">
+      <div class="stage">
+        <button class="step round" id="previous-art" aria-label="Portada anterior">${icon("arrow-left")}</button>
+        <div class="deck" role="group" aria-label="Portadas de la radio">
+          ${covers.map((name, i) => `<button class="cover" data-art="${i}">
+            <img draggable="false" src="${assets}${name}.webp" alt="">
+            ${i === 3 ? '<img id="artwork-img" hidden alt="">' : ""}
+            <span class="expand">${icon("maximize-2")}</span>
+          </button>`).join("")}
         </div>
+        <button class="step round" id="next-art" aria-label="Portada siguiente">${icon("arrow-right")}</button>
       </div>
       <div class="player">
         <div class="line">
-          <span class="live"><span id="live-chip-text">En vivo</span></span>
-          <details>
-            <summary>${icon("signal")}<span id="source">Directo HD</span>${icon("chevron-down")}</summary>
+          <span class="live" id="live-chip-text">En vivo</span>
+          <details id="quality">
+            <summary><span id="source">Directo HD</span>${icon("chevron-down")}</summary>
             <div class="sources">
               <div role="radiogroup" aria-label="Señal">
-                ${STREAM_SOURCES.map(s => `<button role="radio" data-channel="${s.id}">${s.label}</button>`).join("")}
+                ${STREAM_SOURCES.map((s, i) => `<button role="radio" data-channel="${s.id}">
+                  <span>${s.label}<small>${["Señal principal", "Para redes móviles", "Conexión alternativa"][i]}</small></span>${icon("check")}
+                </button>`).join("")}
               </div>
-              <button id="reconnect-btn">${icon("rotate-cw")}Reconectar</button>
+              <button id="reconnect-btn">${icon("rotate-cw")} Reconectar</button>
             </div>
           </details>
-          <span id="dj-banner" hidden><span id="dj-name"></span></span>
         </div>
+        <div id="dj-banner" hidden>En cabina · <span id="dj-name"></span></div>
         <div class="song">
           <h1 id="track-title">Bahía Radio Online</h1>
           <p id="track-artist">Siempre contigo</p>
@@ -87,37 +96,36 @@ document.body.insertAdjacentHTML("afterbegin", `
         <div id="waveform-bars" aria-hidden="true"></div>
         <div class="times" hidden><span id="time-elapsed"></span><span id="time-duration"></span></div>
         <div class="controls">
-          <button id="retry" class="round" aria-label="Reconectar">${icon("rotate-cw")}</button>
-          <button id="play-btn" aria-label="Reproducir"><span id="play-icon"></span></button>
+          <button class="round" id="share-btn" aria-label="Compartir" title="Compartir">${icon("share-2")}</button>
           <button class="round heart" id="save" aria-label="Guardar en favoritas">${icon("heart")}</button>
-          <button class="round" id="share-btn" aria-label="Compartir">${icon("share-2")}</button>
+          <button id="play-btn" aria-label="Reproducir"><span id="play-icon"></span></button>
+          <button class="round" id="timer-btn" data-panel="timer" aria-label="Temporizador" title="Temporizador">${icon("timer")}</button>
           <div class="volume">
             <button class="round" id="mute-btn" aria-label="Silenciar"><span id="mute-icon"></span></button>
-            <input id="volume-slider" type="range" aria-label="Volumen" min="0" max="1" step=".01" value=".9">
+            <div class="slider"><input id="volume-slider" type="range" aria-label="Volumen" min="0" max="1" step=".01" value=".9"></div>
           </div>
         </div>
+        <button id="timer-state" data-panel="timer" hidden></button>
         <p id="status-line" role="status"></p>
-        <div id="next-up" hidden>${icon("list-music")} <b>A continuación</b><span id="next-up-text"></span></div>
+        <div id="next-up" hidden>${icon("list-music")} <b>Después</b><span id="next-up-text"></span></div>
       </div>
     </section>
-    <div class="actions">
-      <button class="promo" data-panel="request">
-        <strong>Pide tu canción</strong>
-        <span>Explora el catálogo ${icon("arrow-up-right")}</span>
-        <img src="${assets}studio0.webp" alt="">
+    <div class="actions shell">
+      <button class="feature" data-panel="request">
+        <img src="${assets}gear0.webp" alt="">${icon("arrow-up-right")}<strong>Pide tu canción</strong>
       </button>
-      <a class="promo" id="whatsapp-btn" href="${STATION.whatsappBase}" target="_blank" rel="noopener">
-        <strong>Envía un saludo</strong>
-        <span>Escríbenos por WhatsApp ${icon("arrow-up-right")}</span>
-        <img src="${assets}studio1.webp" alt="">
+      <a class="feature" id="whatsapp-btn" href="${STATION.whatsappBase}" target="_blank" rel="noopener">
+        <img src="${assets}gear1.webp" alt="">${icon("arrow-up-right")}<strong>Envía un saludo</strong>
       </a>
+      <button class="feature" data-panel="schedule">
+        <img src="${assets}gear2.webp" alt="">${icon("arrow-up-right")}<strong>Programación</strong>
+      </button>
     </div>
-    <a id="open-app-btn" class="download" hidden>Abrir en la app</a>
+    <a id="open-app-btn" class="primary" hidden>Abrir en la app</a>
   </main>
   <footer class="shell">
     <span>© Bahía Radio Online</span>
     <a href="${STATION.publicPageUrl}" target="_blank" rel="noopener">Emisora</a>
-    <a href="${STATION.publicPageUrl}/programacion" target="_blank" rel="noopener">Programación</a>
     <a href="${STATION.facebookUrl}" target="_blank" rel="noopener">Facebook</a>
     <a href="https://github.com/bahiaradio-online/bahia-radio-online">GitHub</a>
     <a href="${STATION.githubReleasesUrl}" id="apk-version-badge">Versiones APK</a>
@@ -125,15 +133,112 @@ document.body.insertAdjacentHTML("afterbegin", `
   <dialog aria-labelledby="panel-title">
     <button class="round close" aria-label="Cerrar">${icon("x")}</button>
     <h2 id="panel-title"></h2>
-    <div id="tracks"></div>
-    <div id="request" hidden>
-      <img src="${assets}studio0.webp" alt="">
-      <a class="download" href="${STATION.requestUrl}" target="_blank" rel="noopener">Abrir catálogo ${icon("arrow-up-right")}</a>
+    <section id="library">
+      <label class="query">${icon("search")}<input id="filter" type="search" aria-label="Filtrar canciones" placeholder="Buscar canción o artista"></label>
+      <div id="tracks"></div>
+      <div class="mini"><button class="mini-play" aria-label="Reproducir"></button><span></span></div>
+    </section>
+    <section id="request" hidden>
+      <img class="poster" src="${assets}gear0.webp" alt="">
+      <form action="${STATION.requestUrl}" target="_blank" rel="noopener">
+        <label class="query">${icon("search")}<input name="busca" type="search" aria-label="Título o artista" placeholder="Título o artista"></label>
+        <button class="primary">Buscar en el catálogo ${icon("arrow-up-right")}</button>
+      </form>
       <a id="request-app" hidden>Abrir en la app</a>
-    </div>
+    </section>
+    <section id="schedule" hidden>
+      <img class="poster" src="${assets}gear2.webp" alt="">
+      <p id="schedule-now"></p>
+      <a class="primary" href="${STATION.publicPageUrl}/programacion" target="_blank" rel="noopener">Ver agenda semanal ${icon("arrow-up-right")}</a>
+    </section>
+    <section id="timer" hidden>
+      <p>Pausar la radio dentro de</p>
+      <div class="presets">${[15,30,45,60].map(n => `<button data-minutes="${n}">${n}<small>min</small></button>`).join("")}</div>
+      <button class="primary" id="cancel-timer" hidden>Cancelar temporizador</button>
+    </section>
   </dialog>
   <div role="status" id="share-toast"></div>
 `);
+
+let chosen = 0;
+try {
+  const stored = Number(localStorage.getItem("bahia-cover"));
+  if (covers[stored]) chosen = stored;
+} catch {}
+
+function selectCover(index) {
+  chosen = (index + covers.length) % covers.length;
+  document.querySelectorAll(".cover").forEach((button, i) => {
+    const slot = (i - chosen + 7) % 5 - 2;
+    button.dataset.slot = slot;
+    const expanded = slot === 0 && document.body.classList.contains("focus");
+    button.setAttribute("aria-label", expanded ? "Minimizar reproductor" : slot === 0 ? "Ampliar reproductor" : "Portada " + coverLabels[i]);
+    button.querySelector(".expand").innerHTML = icon(expanded ? "minimize-2" : "maximize-2");
+  });
+  try { localStorage.setItem("bahia-cover", chosen); } catch {}
+}
+
+function setupDeck() {
+  const deck = document.querySelector(".deck");
+  selectCover(chosen);
+  $("previous-art").onclick = () => selectCover(chosen - 1);
+  $("next-art").onclick = () => selectCover(chosen + 1);
+  let start = null;
+  let dragged = false;
+  deck.onpointerdown = e => { start = e.clientX; dragged = false; };
+  deck.onpointercancel = () => { start = null; };
+  deck.onpointerup = e => {
+    if (start !== null && Math.abs(e.clientX - start) > 34) {
+      dragged = true;
+      selectCover(chosen + (e.clientX < start ? 1 : -1));
+    }
+    start = null;
+  };
+  deck.onclick = event => {
+    if (dragged && event.detail) {
+      dragged = false;
+      return;
+    }
+    const card = event.target.closest(".cover");
+    if (!card) return;
+    const index = Number(card.dataset.art);
+    if (index !== chosen) return selectCover(index);
+    document.body.classList.toggle("focus");
+    selectCover(chosen);
+    window.scrollTo(0, 0);
+  };
+  deck.onkeydown = event => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      selectCover(chosen + (event.key === "ArrowLeft" ? -1 : 1));
+      deck.children[chosen].focus();
+    }
+  };
+}
+
+let timerEnd = 0;
+let timerId;
+function setTimer(minutes) {
+  clearTimeout(timerId);
+  timerEnd = minutes ? Date.now() + minutes * 60000 : 0;
+  if (minutes) timerId = setTimeout(checkTimer, minutes * 60000);
+  $("timer-state").hidden = !minutes;
+  $("cancel-timer").hidden = !minutes;
+  $("timer-btn").classList.toggle("active", Boolean(minutes));
+  checkTimer();
+  if (dialog.dataset.panel === "timer") dialog.close();
+}
+function checkTimer() {
+  if (!timerEnd) return;
+  const left = Math.ceil((timerEnd - Date.now()) / 1000);
+  if (left > 0) {
+    $("timer-state").textContent = "Pausa en " + formatClock(left);
+  } else {
+    stopStream();
+    setTimer(0);
+    setStatus("El temporizador ha pausado la radio.");
+  }
+}
 
 function readList(name) {
   try {
@@ -170,24 +275,36 @@ function setHeart(button, track) {
 
 function renderPanel(name) {
   dialog.dataset.panel = name;
-  const request = name === "request";
-  $("panel-title").textContent = { request: "Pide tu canción", favorites: "Favoritas", history: "Historial" }[name];
-  $("request").hidden = !request;
+  const library = name === "history" || name === "favorites";
+  $("library").hidden = !library;
+  $("schedule").hidden = name !== "schedule";
+  $("timer").hidden = name !== "timer";
+  $("request").hidden = name !== "request";
+  $("schedule-now").textContent = "Ahora · " + state.metadata.title + " — " + state.metadata.artist;
+  document.querySelector(".mini span").textContent = state.metadata.title;
+  $("panel-title").textContent = { timer: "Temporizador", schedule: "Programación", request: "Pide tu canción", favorites: "Favoritas", history: "Historial" }[name];
   const tracks = $("tracks");
   tracks.replaceChildren();
-  if (request) return;
+  if (!library) return;
+  const query = $("filter").value.toLocaleLowerCase().trim();
+  $("filter").parentElement.hidden = !lists[name].length;
   if (!lists[name].length) {
-    tracks.textContent = name === "history"
+    tracks.innerHTML = `<div class="empty"><img src="${assets}cover1.webp" alt=""><img src="${assets}cover0.webp" alt=""><img src="${assets}cover2.webp" alt=""></div><p></p>`;
+    tracks.querySelector("p").textContent = name === "history"
       ? "Aquí verás las canciones que escuches en este navegador."
       : "Toca el corazón del reproductor para guardar una canción aquí.";
   }
-  for (const track of lists[name]) {
+  const results = lists[name].filter(t => (t.title + " " + t.artist).toLocaleLowerCase().includes(query));
+  if (lists[name].length && !results.length) tracks.textContent = "Sin coincidencias. Prueba con otro título o artista.";
+  for (const [index, track] of results.entries()) {
     const row = document.createElement("div");
     row.className = "track";
-    row.innerHTML = `<img alt=""><div><b></b><p></p></div><button class="round heart">${icon("heart")}</button>`;
+    row.innerHTML = `<img alt=""><div><b></b><p></p></div><a class="round" aria-label="Pedir canción" title="Pedir canción" target="_blank" rel="noopener">${icon("plus")}</a><button class="round heart">${icon("heart")}</button>`;
     const img = row.querySelector("img");
-    img.src = track.artworkUrl || assets + "bahia.webp";
-    img.onerror = () => { img.onerror = null; img.src = assets + "bahia.webp"; };
+    row.querySelector("a").href = catalogUrl(track.title);
+    const fallback = assets + covers[index % covers.length] + ".webp";
+    img.src = track.artworkUrl || fallback;
+    img.onerror = () => { img.onerror = null; img.src = fallback; };
     row.querySelector("b").textContent = track.title;
     row.querySelector("p").textContent = track.artist;
     setHeart(row.querySelector("button"), track);
@@ -196,6 +313,7 @@ function renderPanel(name) {
 }
 
 function openPanel(name) {
+  $("filter").value = "";
   renderPanel(name);
   dialog.showModal();
 }
@@ -207,6 +325,14 @@ function recordListening() {
 }
 
 function setupPanels() {
+  setupDeck();
+  $("filter").oninput = () => renderPanel(dialog.dataset.panel);
+  document.querySelector(".mini-play").onclick = togglePlay;
+  document.querySelectorAll("[data-minutes]").forEach(button => {
+    button.onclick = () => setTimer(Number(button.dataset.minutes));
+  });
+  $("cancel-timer").onclick = () => setTimer(0);
+  setInterval(checkTimer, 1000);
   document.querySelectorAll("[data-panel]").forEach(button => {
     button.onclick = () => openPanel(button.dataset.panel);
   });
@@ -222,7 +348,13 @@ function setupPanels() {
     if (!sources.querySelector("summary").contains(e.target)) sources.open = false;
   });
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") sources.open = false;
+    if (e.key === "Escape") {
+      if (sources.open) sources.querySelector("summary").focus();
+      if (!dialog.open && !sources.open && document.body.classList.contains("focus")) {
+        document.querySelector(".cover[data-slot='0']").click();
+      }
+      sources.open = false;
+    }
   });
   el.artworkImg.onload = () => { el.artworkImg.hidden = !state.metadata.artworkUrl; };
   el.artworkImg.onerror = () => {
@@ -236,7 +368,7 @@ function setTheme(dark) {
   document.body.classList.toggle("dark", dark);
   $("theme").innerHTML = icon(dark ? "sun" : "moon");
   $("theme").setAttribute("aria-label", dark ? "Usar tema claro" : "Usar tema oscuro");
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#121626" : "#f8f9fe";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#101216" : "#f5f7fa";
 }
 try { setTheme(localStorage.getItem("theme") === "dark"); } catch {}
 $("theme").onclick = () => {
@@ -448,6 +580,9 @@ function updatePlayButtonUi() {
     el.playIcon.innerHTML = `<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-left:3px"><path d="M8 5.8v12.4c0 .8.88 1.28 1.55.84l9.5-6.2a1 1 0 0 0 0-1.68l-9.5-6.2A1 1 0 0 0 8 5.8z"/></svg>`;
   }
 
+  const mini = document.querySelector(".mini-play");
+  mini.innerHTML = el.playIcon.innerHTML;
+  mini.setAttribute("aria-label", el.playBtn.getAttribute("aria-label"));
   $("source").textContent = STREAM_SOURCES[state.sourceIdx].label;
   el.channelButtons.forEach((btn) => {
     const isSelected = btn.dataset.channel === STREAM_SOURCES[state.sourceIdx].id;
@@ -655,7 +790,9 @@ async function resolveArtwork(searchQuery) {
 function updateMetadataUi(trackChanged) {
   const { title, artist, nextLine, djName, artworkUrl, isOnline } = state.metadata;
 
-  if (el.trackTitle) el.trackTitle.textContent = title;
+  el.trackTitle.textContent = title;
+  document.querySelector(".mini span").textContent = title;
+  $("schedule-now").textContent = "Ahora · " + title + " — " + artist;
   if (el.trackArtist) el.trackArtist.textContent = artist;
 
   el.liveChipText.textContent = isOnline ? "En vivo" : "Sin señal";
@@ -689,6 +826,9 @@ function updateMetadataUi(trackChanged) {
     }
   }
 
+  coverLabels[3] = artworkUrl ? "de la canción" : "Concierto";
+  const art = el.artworkImg.parentElement;
+  if (chosen !== 3) art.setAttribute("aria-label", "Portada " + coverLabels[3]);
   if (!artworkUrl) {
     el.artworkImg.hidden = true;
   } else if (el.artworkImg.src !== artworkUrl) {
@@ -833,7 +973,7 @@ async function handleShare() {
 
 function bindEvents() {
   el.playBtn?.addEventListener("click", togglePlay);
-  el.reconnectBtn.onclick = $("retry").onclick = () => startStream(state.sourceIdx);
+  el.reconnectBtn.onclick = () => startStream(state.sourceIdx);
 
   el.muteBtn?.addEventListener("click", () => {
     state.isMuted = !state.isMuted;
@@ -857,6 +997,7 @@ function bindEvents() {
       if (idx >= 0) {
         state.sourceIdx = idx;
         updatePlayButtonUi();
+        sources.querySelector("summary").focus({preventScroll:true});
         if (state.isPlaying || state.isBuffering) {
           startStream(idx, 0);
         }

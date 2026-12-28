@@ -1,5 +1,18 @@
 package com.bahiaradio.online.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.bahiaradio.online.ui.theme.BahiaBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +69,7 @@ import com.bahiaradio.online.data.StreamSource
 import com.bahiaradio.online.data.UserPreferences
 import com.bahiaradio.online.player.SleepTimerStatus
 import com.bahiaradio.online.ui.AppUpdateUiState
-import com.bahiaradio.online.ui.theme.BahiaAccentBlue
+import com.bahiaradio.online.ui.theme.BahiaAccent
 import com.bahiaradio.online.ui.theme.BahiaDivider
 import com.bahiaradio.online.ui.theme.BahiaSurface
 import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
@@ -107,341 +120,106 @@ fun SettingsBottomSheet(
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                text = "Ajustes rápidos",
-                style = MaterialTheme.typography.titleLarge,
-                color = BahiaTextPrimary,
-                modifier = Modifier.semantics { heading() },
-            )
-
-            AccessibleSwitchRow(
-                title = "Animación del vinilo y de las ondas",
-                subtitle = "Usa los colores de cada portada durante la reproducción",
-                checked = preferences.playerEffectsEnabled,
-                onCheckedChange = onPlayerEffectsChanged,
-            )
-
-            AccessibleSwitchRow(
-                title = "Reproducir automáticamente al abrir",
-                subtitle = "Inicia Bahía Radio Online al abrir la aplicación",
-                checked = preferences.autoPlayOnStart,
-                onCheckedChange = onAutoPlayChanged,
-            )
-
-            AccessibleSwitchRow(
-                title = "Aviso de locutor en vivo",
-                subtitle = "Recibe una notificación cuando un locutor entra a cabina",
-                checked = preferences.liveDjAlertsEnabled,
-                onCheckedChange = onLiveDjAlertsChanged,
-            )
-
-            // Quick Tools Row 1: Sleep Timer + Radio Alarm (F8)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                StudioButton(
-                    onClick = onOpenSleepTimer,
-                    tint = if (sleepTimer.isActive) BahiaAccentBlue.copy(alpha = 0.18f) else Color.Unspecified,
-                    modifier = Modifier.weight(1f),
-                    horizontalPadding = 12.dp,
-                    contentDescription = if (sleepTimer.isActive) {
-                        "Temporizador activo: ${sleepTimer.formattedBadge()}"
-                    } else {
-                        "Configurar temporizador de apagado"
-                    },
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Bedtime,
-                        contentDescription = null,
-                        tint = BahiaTextPrimary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = if (sleepTimer.isActive) sleepTimer.formattedBadge() else "Temporizador",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = BahiaTextPrimary,
-                        maxLines = 1,
-                    )
+            var open by rememberSaveable { mutableStateOf("") }
+            val toggle = { key: String -> open = if (key == open) "" else key }
+            Text("Ajustes", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StudioButton(onOpenSleepTimer, Modifier.weight(1f), horizontalPadding = 8.dp) {
+                    Icon(Icons.Rounded.Bedtime, null, Modifier.size(18.dp))
+                    Text(if (sleepTimer.isActive) sleepTimer.formattedBadge() else "Temporizador", style = MaterialTheme.typography.labelMedium)
                 }
-
-                StudioButton(
-                    onClick = onOpenRadioAlarm,
-                    tint = if (radioAlarm.enabled) BahiaAccentBlue.copy(alpha = 0.18f) else Color.Unspecified,
-                    modifier = Modifier.weight(1f),
-                    horizontalPadding = 12.dp,
-                    contentDescription = if (radioAlarm.enabled) {
-                        "Despertador activado a las ${radioAlarm.formattedTime()}"
-                    } else {
-                        "Configurar despertador con la radio"
-                    },
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Alarm,
-                        contentDescription = null,
-                        tint = BahiaTextPrimary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = if (radioAlarm.enabled) radioAlarm.formattedTime() else "Despertador",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = BahiaTextPrimary,
-                        maxLines = 1,
-                    )
+                StudioButton(onOpenRadioAlarm, Modifier.weight(1f), horizontalPadding = 8.dp) {
+                    Icon(Icons.Rounded.Alarm, null, Modifier.size(18.dp))
+                    Text(if (radioAlarm.enabled) radioAlarm.formattedTime() else "Despertador", style = MaterialTheme.typography.labelMedium)
                 }
             }
 
-            StudioButton(
-                onClick = onOpenPermissions,
-                modifier = Modifier.fillMaxWidth(),
-                horizontalPadding = 14.dp,
-                contentDescription = "Revisar permisos de la aplicación",
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Security,
-                    contentDescription = null,
-                    tint = BahiaTextPrimary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = "Permisos de la aplicación",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = BahiaTextPrimary,
-                    maxLines = 1,
-                )
-            }
-
-            HorizontalDivider(color = BahiaDivider)
-
-            // Sound Profiles / Equalizer (F5)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Perfil de sonido (Ecualizador)",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = BahiaTextSecondary,
-                    modifier = Modifier.semantics { heading() },
-                )
-
+            SettingGroup("Sonido", preferences.audioProfile.label, Icons.Rounded.Equalizer,
+                open == "sound", { toggle("sound") }) {
                 AudioProfile.entries.forEach { profile ->
-                    val isSelected = preferences.audioProfile == profile
-                    RadioOptionRow(
-                        label = profile.label,
-                        description = profile.description,
-                        isSelected = isSelected,
-                        onClick = { onAudioProfileChanged(profile) },
-                    )
+                    RadioOptionRow(profile.label, profile.description, preferences.audioProfile == profile) {
+                        onAudioProfileChanged(profile)
+                    }
                 }
-
                 if (onOpenSystemEqualizer != null) {
-                    StudioButton(
-                        onClick = onOpenSystemEqualizer,
-                        modifier = Modifier.fillMaxWidth(),
-                        contentDescription = "Abrir ecualizador avanzado del sistema",
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Equalizer,
-                            contentDescription = null,
-                            tint = BahiaTextPrimary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = "Ecualizador del sistema",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = BahiaTextPrimary,
-                        )
-                    }
+                    StudioButton(onOpenSystemEqualizer, Modifier.fillMaxWidth()) { Text("Ecualizador del sistema") }
                 }
             }
-
-            HorizontalDivider(color = BahiaDivider)
-
-            // Audio Stream Source Selector
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Señal de audio (Activa: ${activeStream.label})",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = BahiaTextSecondary,
-                    modifier = Modifier.semantics { heading() },
-                )
-
+            SettingGroup("Señal de audio", activeStream.label, Icons.Rounded.GraphicEq,
+                open == "stream", { toggle("stream") }) {
                 StreamPreference.entries.forEach { option ->
-                    RadioOptionRow(
-                        label = option.label,
-                        description = option.description,
-                        isSelected = preferences.streamPreference == option,
-                        onClick = { onStreamPreferenceChanged(option) },
-                    )
-                }
-            }
-
-            StudioButton(
-                onClick = {
-                    onReconnect()
-                    onDismiss()
-                },
-                tint = BahiaAccentBlue.copy(alpha = 0.18f),
-                modifier = Modifier.fillMaxWidth(),
-                contentDescription = "Reconectar transmisión en vivo ahora",
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = null,
-                    tint = BahiaTextPrimary,
-                )
-                Text(
-                    text = "Reconectar señal en vivo",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = BahiaTextPrimary,
-                )
-            }
-
-            HorizontalDivider(color = BahiaDivider)
-
-            // Persistent Cache section
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Caché local",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = BahiaTextSecondary,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        text = cacheSizeLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = BahiaTextMuted,
-                    )
-                }
-
-                if (!cacheStatusMessage.isNullOrBlank()) {
-                    Text(
-                        text = cacheStatusMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BahiaAccentBlue,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-
-                StudioButton(
-                    onClick = onClearCache,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentDescription = "Limpiar caché de carátulas y datos temporales sin borrar favoritas",
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CleaningServices,
-                        contentDescription = null,
-                        tint = BahiaTextPrimary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = "Limpiar caché temporal",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = BahiaTextPrimary,
-                    )
-                }
-            }
-
-            HorizontalDivider(color = BahiaDivider)
-
-            // App updates section (GitHub Releases)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Actualizaciones",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = BahiaTextSecondary,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        text = "v${appUpdate.currentVersion}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = BahiaTextMuted,
-                    )
-                }
-
-                appUpdate.settingsStatusMessage?.let { statusMsg ->
-                    Text(
-                        text = statusMsg,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (appUpdate.availableUpdate != null) BahiaAccentBlue else BahiaTextSecondary,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-
-                val availableUpdate = appUpdate.availableUpdate
-                val hasUpdate = availableUpdate != null
-                StudioButton(
-                    onClick = {
-                        if (hasUpdate) {
-                            onOpenAvailableUpdate()
-                        } else {
-                            onCheckUpdates()
-                        }
-                    },
-                    tint = if (hasUpdate) BahiaAccentBlue.copy(alpha = 0.18f) else Color.Unspecified,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentDescription = if (availableUpdate != null) {
-                        "Descargar nueva versión ${availableUpdate.versionTag}"
-                    } else {
-                        "Buscar actualizaciones de Bahía Radio Online"
-                    },
-                ) {
-                    if (appUpdate.isChecking) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            color = BahiaTextPrimary,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.SystemUpdate,
-                            contentDescription = null,
-                            tint = BahiaTextPrimary,
-                            modifier = Modifier.size(19.dp),
-                        )
+                    RadioOptionRow(option.label, option.description, preferences.streamPreference == option) {
+                        onStreamPreferenceChanged(option)
                     }
-                    Text(
-                        text = when {
-                            appUpdate.isChecking -> "Buscando actualizaciones…"
-                            availableUpdate != null -> "Instalar versión ${availableUpdate.versionTag}"
-                            else -> "Buscar actualizaciones"
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = BahiaTextPrimary,
-                    )
                 }
-
-                StudioButton(
-                    onClick = onOpenAbout,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentDescription = "Abrir Acerca de Bahía Radio Online y enlaces oficiales",
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Info,
-                        contentDescription = null,
-                        tint = BahiaTextPrimary,
-                        modifier = Modifier.size(19.dp),
-                    )
-                    Text(
-                        text = "Acerca de y enlaces oficiales",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = BahiaTextPrimary,
-                    )
+                StudioButton({ onReconnect(); onDismiss() }, Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.Refresh, null)
+                    Text("Reconectar")
                 }
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
+            SettingGroup("Reproductor y avisos", "Movimiento, inicio y cabina", Icons.Rounded.Tune,
+                open == "options", { toggle("options") }) {
+                AccessibleSwitchRow("Animaciones", "Portadas y ondas en movimiento", preferences.playerEffectsEnabled, onPlayerEffectsChanged)
+                AccessibleSwitchRow("Inicio automático", "Escuchar al abrir la app", preferences.autoPlayOnStart, onAutoPlayChanged)
+                AccessibleSwitchRow("Avisos de cabina", "Cuando entre un locutor", preferences.liveDjAlertsEnabled, onLiveDjAlertsChanged)
+                StudioButton(onOpenPermissions, Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.Security, null)
+                    Text("Revisar permisos")
+                }
+            }
+            SettingGroup("Almacenamiento", cacheSizeLabel, Icons.Rounded.CleaningServices,
+                open == "storage", { toggle("storage") }) {
+                Text("Borra las portadas y los datos temporales. Tus favoritas se conservan.", style = MaterialTheme.typography.bodyMedium)
+                StudioButton(onClearCache, Modifier.fillMaxWidth()) { Text("Limpiar caché") }
+                cacheStatusMessage?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+            }
+            SettingGroup("Aplicación", appUpdate.availableUpdate?.let { "Disponible ${it.versionTag}" } ?: "Versión ${appUpdate.currentVersion}",
+                Icons.Rounded.Info, open == "app", { toggle("app") }) {
+                StudioButton(
+                    onClick = if (appUpdate.availableUpdate == null) onCheckUpdates else onOpenAvailableUpdate,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (appUpdate.isChecking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(if (appUpdate.availableUpdate == null) "Buscar actualizaciones" else "Ver nueva versión")
+                }
+                appUpdate.settingsStatusMessage?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+                StudioButton(onOpenAbout, Modifier.fillMaxWidth()) { Text("Acerca de Bahía Radio") }
+            }
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
+
+@Composable
+private fun SettingGroup(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    expanded: Boolean,
+    toggle: () -> Unit,
+    options: @Composable ColumnScope.() -> Unit,
+) {
+    val angle by animateFloatAsState(if (expanded) 180f else 0f)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(BahiaBackground)) {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = toggle)
+                .semantics { stateDescription = if (expanded) "Abierto" else "Cerrado" }.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp),
+        ) {
+            Icon(icon, null, tint = BahiaAccent)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(value, style = MaterialTheme.typography.bodyMedium, color = BahiaTextSecondary)
+            }
+            Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.rotate(angle))
+        }
+        AnimatedVisibility(expanded) {
+            Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp), content = options)
+        }
+    }
+}
+
 
 @Composable
 private fun RadioOptionRow(
@@ -473,7 +251,7 @@ private fun RadioOptionRow(
                 Icons.Rounded.RadioButtonUnchecked
             },
             contentDescription = null,
-            tint = if (isSelected) BahiaAccentBlue else BahiaTextMuted,
+            tint = if (isSelected) BahiaAccent else BahiaTextMuted,
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -527,7 +305,7 @@ private fun AccessibleSwitchRow(
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = BahiaAccentBlue,
+                checkedTrackColor = BahiaAccent,
                 uncheckedThumbColor = BahiaTextSecondary,
                 uncheckedTrackColor = BahiaSurfaceElevated,
             ),

@@ -53,7 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bahiaradio.online.data.RadioAlarmConfig
-import com.bahiaradio.online.ui.theme.BahiaAccentBlue
+import com.bahiaradio.online.ui.theme.BahiaAccent
 import com.bahiaradio.online.ui.theme.BahiaDivider
 import com.bahiaradio.online.ui.theme.BahiaSurface
 import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
@@ -109,7 +109,7 @@ fun RadioAlarmBottomSheet(
                 Icon(
                     imageVector = Icons.Rounded.Alarm,
                     contentDescription = null,
-                    tint = BahiaAccentBlue,
+                    tint = BahiaAccent,
                     modifier = Modifier.size(24.dp),
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -155,7 +155,7 @@ fun RadioAlarmBottomSheet(
                             "Desactivado"
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (enabled) BahiaAccentBlue else BahiaTextSecondary,
+                        color = if (enabled) BahiaAccent else BahiaTextSecondary,
                     )
                 }
                 Switch(
@@ -163,7 +163,7 @@ fun RadioAlarmBottomSheet(
                     onCheckedChange = null,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
-                        checkedTrackColor = BahiaAccentBlue,
+                        checkedTrackColor = BahiaAccent,
                         uncheckedThumbColor = BahiaTextSecondary,
                         uncheckedTrackColor = BahiaSurface,
                     ),
@@ -222,7 +222,7 @@ fun RadioAlarmBottomSheet(
                                 .size(40.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (isSelected) BahiaAccentBlue else BahiaSurfaceElevated,
+                                    if (isSelected) BahiaAccent else BahiaSurfaceElevated,
                                 )
                                 .border(
                                     width = 1.dp,
@@ -274,7 +274,7 @@ fun RadioAlarmBottomSheet(
                                 .weight(1f)
                                 .height(40.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(if (chosen) BahiaAccentBlue else BahiaSurfaceElevated)
+                                .background(if (chosen) BahiaAccent else BahiaSurfaceElevated)
                                 .semantics {
                                     role = Role.RadioButton
                                     selected = chosen
@@ -306,7 +306,7 @@ fun RadioAlarmBottomSheet(
                     )
                     onDismiss()
                 },
-                tint = BahiaAccentBlue,
+                tint = BahiaAccent,
                 modifier = Modifier.fillMaxWidth(),
                 contentDescription = "Guardar configuración del despertador",
             ) {

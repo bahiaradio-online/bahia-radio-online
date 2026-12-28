@@ -79,10 +79,11 @@ import com.bahiaradio.online.data.ScheduleDay
 import com.bahiaradio.online.data.ScheduleSlot
 import com.bahiaradio.online.data.StationConfig
 import com.bahiaradio.online.ui.RadioUiState
+import com.bahiaradio.online.ui.components.CoverDeck
 import com.bahiaradio.online.ui.RadioTab
 import com.bahiaradio.online.ui.components.StationActions
 import com.bahiaradio.online.ui.components.StudioButton
-import com.bahiaradio.online.ui.theme.BahiaAccentBlue
+import com.bahiaradio.online.ui.theme.BahiaAccent
 import com.bahiaradio.online.ui.theme.BahiaDivider
 import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
@@ -113,6 +114,7 @@ fun StationHistoryScreen(
     val currentTitleNormalized = uiState.metadata.currentTrack?.title?.lowercase().orEmpty()
     val favoriteKeys = uiState.favorites.mapTo(HashSet()) { it.key }
     val reminderIds = uiState.programReminders.mapTo(HashSet()) { it.slotId }
+    var recentFilter by rememberSaveable { mutableStateOf("") }
     var favoritesFilter by rememberSaveable { mutableStateOf("") }
 
     val filteredFavorites = remember(uiState.favorites, favoritesFilter) {
@@ -156,7 +158,7 @@ fun StationHistoryScreen(
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
                     IconButton(onClick = onOpenRadioAlarm) {
-                        Icon(Icons.Rounded.Alarm, "Despertador", tint = if (uiState.radioAlarm.enabled) BahiaAccentBlue else BahiaTextPrimary)
+                        Icon(Icons.Rounded.Alarm, "Despertador", tint = if (uiState.radioAlarm.enabled) BahiaAccent else BahiaTextPrimary)
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Rounded.Tune, "Ajustes", tint = BahiaTextPrimary)
@@ -167,8 +169,31 @@ fun StationHistoryScreen(
             when (tab) {
                 RadioTab.LIVE -> Unit
                 RadioTab.STATION -> {
-                    val history = uiState.catalog.history
-                    if (history.isEmpty() && uiState.catalog.historyError != null) {
+                    val catalog = uiState.catalog.history
+                    val history = catalog.filter {
+                        it.title.contains(recentFilter.trim(), true) || it.artist.contains(recentFilter.trim(), true)
+                    }
+                    if (catalog.isNotEmpty()) {
+                        item {
+                            OutlinedTextField(
+                                recentFilter, { recentFilter = it }, Modifier.fillMaxWidth(), singleLine = true,
+                                placeholder = { Text("Buscar en el historial") },
+                                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                                trailingIcon = {
+                                    if (recentFilter.isNotEmpty()) IconButton({ recentFilter = "" }) {
+                                        Icon(Icons.Rounded.Close, "Borrar búsqueda")
+                                    }
+                                },
+                                shape = RoundedCornerShape(24.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    unfocusedContainerColor = Color.White, unfocusedBorderColor = Color.Transparent,
+                                ),
+                            )
+                        }
+                    }
+                    if (history.isEmpty() && catalog.isNotEmpty()) {
+                        item { Text("Sin coincidencias. Prueba con otro título o artista.") }
+                    } else if (history.isEmpty() && uiState.catalog.historyError != null) {
                         item {
                             RetryStateCard(
                                 message = uiState.catalog.historyError,
@@ -205,7 +230,7 @@ fun StationHistoryScreen(
                                 isCurrentlyPlaying = isCurrentTrack,
                                 isAudioPlaying = uiState.isPlaying,
                                 isFavorite = isFav,
-                                accentColor = BahiaAccentBlue,
+                                accentColor = BahiaAccent,
                                 onToggleFavorite = { onToggleFavoriteTrack(track.title, track.artist) },
                                 onRequestSong = { onRequestSong(track.title) },
                                 onShareSong = { onShareSong(displayLine) },
@@ -225,12 +250,7 @@ fun StationHistoryScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.FavoriteBorder,
-                                    contentDescription = null,
-                                    tint = BahiaTextMuted,
-                                    modifier = Modifier.size(32.dp),
-                                )
+                                CoverDeck(1, 116.dp, {}, {}, interactive = false)
                                 Text(
                                     text = "Aún no tienes canciones favoritas",
                                     style = MaterialTheme.typography.titleMedium,
@@ -283,9 +303,9 @@ fun StationHistoryScreen(
                                         unfocusedTextColor = BahiaTextPrimary,
                                         focusedContainerColor = BahiaSurfaceElevated,
                                         unfocusedContainerColor = BahiaSurfaceElevated,
-                                        focusedBorderColor = BahiaAccentBlue,
+                                        focusedBorderColor = BahiaAccent,
                                         unfocusedBorderColor = BahiaDivider,
-                                        cursorColor = BahiaAccentBlue,
+                                        cursorColor = BahiaAccent,
                                     ),
                                 )
                             }
@@ -350,7 +370,7 @@ fun StationHistoryScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.CalendarMonth,
                                         contentDescription = null,
-                                        tint = BahiaAccentBlue,
+                                        tint = BahiaAccent,
                                         modifier = Modifier.size(20.dp),
                                     )
                                     Text(
@@ -376,7 +396,7 @@ fun StationHistoryScreen(
                                 day = day,
                                 isToday = day.dayOfWeek == todayIsoDay,
                                 reminderIds = reminderIds,
-                                accentColor = BahiaAccentBlue,
+                                accentColor = BahiaAccent,
                                 onToggleReminder = onToggleProgramReminder,
                             )
                         }
@@ -474,7 +494,7 @@ private fun RetryStateCard(
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(BahiaAccentBlue)
+                .background(BahiaAccent)
                 .clickable(onClick = onRetry)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -763,7 +783,7 @@ private fun HistoryTrackRow(
                 } else {
                     "Guardar ${track.title} en favoritas"
                 },
-                tint = if (isFavorite) Color(0xFFD02246) else BahiaTextMuted,
+                tint = if (isFavorite) Color(0xFFDA321B) else BahiaTextMuted,
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -813,7 +833,7 @@ private fun FavoriteTrackRow(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(BahiaAccentBlue)
+                .background(BahiaAccent)
                 .semantics {
                     role = Role.Button
                     contentDescription = "Buscar y pedir ${favorite.title} en la emisora"

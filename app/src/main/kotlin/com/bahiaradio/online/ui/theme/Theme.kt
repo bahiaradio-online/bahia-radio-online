@@ -5,7 +5,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val BahiaLightColorScheme = lightColorScheme(
-    primary = BahiaAccentBlue,
+    primary = BahiaAccent,
     onPrimary = BahiaSurface,
     secondary = BahiaTealGlow,
     onSecondary = BahiaSurface,

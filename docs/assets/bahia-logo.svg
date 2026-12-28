@@ -1,3 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <path d="M4 22v8M12 15v20M20 6v35M28 12v22M36 17v12M44 13v8" stroke="#3856ed" stroke-width="6" stroke-linecap="round" transform="skewX(-9) translate(4 0)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M4,22L3,31 M13,12L10,36 M23,5L18,42 M30,12L27,35 M37,17L35,30 M46,12L43,26" stroke="#101216" stroke-width="6" stroke-linecap="round"/></svg>

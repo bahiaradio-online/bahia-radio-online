@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.bahiaradio.online.BuildConfig
 import com.bahiaradio.online.R
 import com.bahiaradio.online.data.StationConfig
-import com.bahiaradio.online.ui.theme.BahiaAccentBlue
+import com.bahiaradio.online.ui.theme.BahiaAccent
 import com.bahiaradio.online.ui.theme.BahiaDivider
 import com.bahiaradio.online.ui.theme.BahiaSurface
 import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
@@ -139,7 +139,7 @@ fun AboutBottomSheet(
                         Text(
                             text = "Versión ${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = BahiaAccentBlue,
+                            color = BahiaAccent,
                         )
                     }
                 }
@@ -165,7 +165,7 @@ fun AboutBottomSheet(
                     icon = Icons.Rounded.Public,
                     label = "Reproductor web y enlace en vivo",
                     contentDescription = "Abrir reproductor web en vivo de Bahía Radio Online en GitHub Pages",
-                    tint = BahiaAccentBlue,
+                    tint = BahiaAccent,
                     onClick = { onOpenUrl(StationConfig.SMART_LINK_BASE_URL) },
                 )
 
