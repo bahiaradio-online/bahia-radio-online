@@ -1,5 +1,6 @@
 package com.bahiaradio.online.ui.components
 
+import com.bahiaradio.online.ui.theme.BahiaAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -208,7 +209,7 @@ fun UpdateAvailableDialog(
                 if (updateState.downloadedApkFile != null) {
                     StudioButton(
                         onClick = onInstallDownloaded,
-                        tint = BahiaAccent,
+                        tint = BahiaAction,
                         modifier = Modifier.fillMaxWidth(),
                         contentDescription = "Instalar actualización descargada ahora",
                     ) {
@@ -229,7 +230,7 @@ fun UpdateAvailableDialog(
                         onClick = {
                             if (!updateState.isDownloading) onDownloadAndInstall()
                         },
-                        tint = BahiaAccent,
+                        tint = BahiaAction,
                         modifier = Modifier.fillMaxWidth(),
                         contentDescription = "Descargar e instalar versión ${update.versionTag}",
                     ) {

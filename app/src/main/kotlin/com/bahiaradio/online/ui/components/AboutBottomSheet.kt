@@ -1,5 +1,6 @@
 package com.bahiaradio.online.ui.components
 
+import com.bahiaradio.online.ui.theme.BahiaAction
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -99,7 +100,7 @@ fun AboutBottomSheet(
                         .clip(RoundedCornerShape(22.dp))
                         .background(
                             Brush.linearGradient(
-                                colors = listOf(Color(0xFFE5EAFF), Color(0xFFD4DBFF)),
+                                colors = listOf(Color(0xFFE5EDFA), Color(0xFFCCDEFA)),
                             ),
                         )
                         .border(
@@ -165,7 +166,7 @@ fun AboutBottomSheet(
                     icon = Icons.Rounded.Public,
                     label = "Reproductor web y enlace en vivo",
                     contentDescription = "Abrir reproductor web en vivo de Bahía Radio Online en GitHub Pages",
-                    tint = BahiaAccent,
+                    tint = BahiaAction,
                     onClick = { onOpenUrl(StationConfig.SMART_LINK_BASE_URL) },
                 )
 

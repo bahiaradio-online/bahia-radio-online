@@ -10,7 +10,7 @@ const STATION = {
   facebookUrl: "https://www.facebook.com/share/1CArSK2yKb/",
   githubReleaseApi: "https://api.github.com/repos/bahiaradio-online/bahia-radio-online/releases/latest",
   githubReleasesUrl: "https://github.com/bahiaradio-online/bahia-radio-online/releases/latest",
-  smartLiveUrl: "https://bahiaradio-online.github.io/envivo",
+  smartLiveUrl: "https://bahiaradio-online.github.io/envivo/?v=160",
   packageName: "com.bahiaradio.online",
 };
 
@@ -370,7 +370,14 @@ function setTheme(dark) {
   $("theme").setAttribute("aria-label", dark ? "Usar tema claro" : "Usar tema oscuro");
   document.querySelector('meta[name="theme-color"]').content = dark ? "#101216" : "#f5f7fa";
 }
-try { setTheme(localStorage.getItem("theme") === "dark"); } catch {}
+const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme() {
+  let saved;
+  try { saved = localStorage.getItem("theme"); } catch {}
+  setTheme(saved ? saved === "dark" : systemTheme.matches);
+}
+applyTheme();
+systemTheme.addEventListener?.("change", applyTheme);
 $("theme").onclick = () => {
   const dark = !document.body.classList.contains("dark");
   setTheme(dark);

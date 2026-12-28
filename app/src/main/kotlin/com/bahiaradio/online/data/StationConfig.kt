@@ -39,7 +39,7 @@ object StationConfig {
     const val SMART_LINK_BASE_URL =
         "https://$GITHUB_OWNER.github.io/"
     const val SMART_LIVE_URL =
-        "https://$GITHUB_OWNER.github.io/envivo"
+        "https://$GITHUB_OWNER.github.io/envivo/?v=160"
     const val SMART_REQUEST_URL =
         "https://$GITHUB_OWNER.github.io/pedir"
 

@@ -1170,6 +1170,18 @@ dialog .primary {
     transform: translateY(100%);
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  nav > * .icon {
+    transition: transform 360ms cubic-bezier(0.18, 1.88, 0.48, 1);
+  }
+  nav > :active .icon {
+    transform: scale(0.78);
+    transition-duration: 60ms;
+  }
+  nav > :focus-visible .icon {
+    transform: scale(1.12);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,

@@ -166,7 +166,14 @@ data class FavoriteSong(
     }
 }
 
+enum class AppTheme(val label: String, val description: String) {
+    SYSTEM("Sistema", "Sigue el tema de Android"),
+    LIGHT("Claro", "Fondo plata y controles en grafito"),
+    DARK("Oscuro", "Fondo grafito y controles en azul"),
+}
+
 data class UserPreferences(
+    val theme: AppTheme = AppTheme.SYSTEM,
     val playerEffectsEnabled: Boolean = true,
     val autoPlayOnStart: Boolean = false,
     val liveDjAlertsEnabled: Boolean = true,

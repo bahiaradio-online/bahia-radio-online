@@ -1,5 +1,8 @@
 package com.bahiaradio.online.ui.components
 
+import com.bahiaradio.online.ui.theme.BahiaAction
+import com.bahiaradio.online.data.AppTheme
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.ColumnScope
@@ -87,6 +90,7 @@ fun SettingsBottomSheet(
     cacheSizeLabel: String,
     cacheStatusMessage: String?,
     appUpdate: AppUpdateUiState,
+    onThemeChanged: (AppTheme) -> Unit,
     onPlayerEffectsChanged: (Boolean) -> Unit,
     onAutoPlayChanged: (Boolean) -> Unit,
     onLiveDjAlertsChanged: (Boolean) -> Unit,
@@ -134,6 +138,14 @@ fun SettingsBottomSheet(
                 }
             }
 
+            SettingGroup("Apariencia", preferences.theme.label, Icons.Rounded.DarkMode,
+                open == "theme", { toggle("theme") }) {
+                AppTheme.entries.forEach { theme ->
+                    RadioOptionRow(theme.label, theme.description, preferences.theme == theme) {
+                        onThemeChanged(theme)
+                    }
+                }
+            }
             SettingGroup("Sonido", preferences.audioProfile.label, Icons.Rounded.Equalizer,
                 open == "sound", { toggle("sound") }) {
                 AudioProfile.entries.forEach { profile ->
@@ -159,7 +171,7 @@ fun SettingsBottomSheet(
             }
             SettingGroup("Reproductor y avisos", "Movimiento, inicio y cabina", Icons.Rounded.Tune,
                 open == "options", { toggle("options") }) {
-                AccessibleSwitchRow("Animaciones", "Portadas y ondas en movimiento", preferences.playerEffectsEnabled, onPlayerEffectsChanged)
+                AccessibleSwitchRow("Animaciones", "Navegación, portadas y ondas en movimiento", preferences.playerEffectsEnabled, onPlayerEffectsChanged)
                 AccessibleSwitchRow("Inicio automático", "Escuchar al abrir la app", preferences.autoPlayOnStart, onAutoPlayChanged)
                 AccessibleSwitchRow("Avisos de cabina", "Cuando entre un locutor", preferences.liveDjAlertsEnabled, onLiveDjAlertsChanged)
                 StudioButton(onOpenPermissions, Modifier.fillMaxWidth()) {
@@ -305,7 +317,7 @@ private fun AccessibleSwitchRow(
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = BahiaAccent,
+                checkedTrackColor = BahiaAction,
                 uncheckedThumbColor = BahiaTextSecondary,
                 uncheckedTrackColor = BahiaSurfaceElevated,
             ),

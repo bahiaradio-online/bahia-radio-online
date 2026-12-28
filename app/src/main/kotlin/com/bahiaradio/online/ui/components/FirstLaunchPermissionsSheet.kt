@@ -1,5 +1,6 @@
 package com.bahiaradio.online.ui.components
 
+import com.bahiaradio.online.ui.theme.BahiaAction
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -264,7 +265,7 @@ fun FirstLaunchPermissionsDialog(
                         !status.batteryUnrestricted -> requestBatteryExemption()
                     }
                 },
-                tint = if (status.allGranted) Color(0xFF1A7F4B) else BahiaAccent,
+                tint = if (status.allGranted) Color(0xFF1A7F4B) else BahiaAction,
                 modifier = Modifier.fillMaxWidth(),
                 contentDescription = primaryLabel,
             ) {

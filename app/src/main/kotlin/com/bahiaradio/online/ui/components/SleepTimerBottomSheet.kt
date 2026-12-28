@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.bahiaradio.online.player.SleepTimerMode
 import com.bahiaradio.online.player.SleepTimerStatus
 import com.bahiaradio.online.ui.theme.BahiaAccent
-import com.bahiaradio.online.ui.theme.BahiaLiveRed
+import com.bahiaradio.online.ui.theme.BahiaSignal
 import com.bahiaradio.online.ui.theme.BahiaSurface
 import com.bahiaradio.online.ui.theme.BahiaSurfaceElevated
 import com.bahiaradio.online.ui.theme.BahiaTextMuted
@@ -124,7 +124,7 @@ fun SleepTimerBottomSheet(
                         contentDescription = "$mins minutos",
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            val ink = if (chosen) Color.White else BahiaTextPrimary
+                            val ink = if (chosen) BahiaSurface else BahiaTextPrimary
                             Text("$mins", color = ink, style = MaterialTheme.typography.titleLarge)
                             Text("min", color = ink, style = MaterialTheme.typography.labelMedium)
                         }
@@ -150,7 +150,7 @@ fun SleepTimerBottomSheet(
                         onCancelTimer()
                         onDismiss()
                     },
-                    tint = BahiaLiveRed,
+                    tint = BahiaSignal,
                     modifier = Modifier.fillMaxWidth(),
                     contentDescription = "Cancelar temporizador de apagado",
                 ) {

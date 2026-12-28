@@ -6,6 +6,11 @@ import org.junit.Test
 class DeepLinkRouterTest {
 
     @Test
+    fun sharedLiveLinkWithPreviewVersionOpensPlayer() {
+        assertEquals(DeepLinkAction.OpenAndPlayLive, DeepLinkRouter.parse(StationConfig.SMART_LIVE_URL))
+    }
+
+    @Test
     fun verifiedLiveLinksTriggerAutoPlayLive() {
         assertEquals(
             DeepLinkAction.OpenAndPlayLive,

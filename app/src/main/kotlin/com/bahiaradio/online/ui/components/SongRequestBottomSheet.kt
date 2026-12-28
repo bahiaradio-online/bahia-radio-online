@@ -1,5 +1,6 @@
 package com.bahiaradio.online.ui.components
 
+import com.bahiaradio.online.ui.theme.BahiaAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -184,7 +185,7 @@ fun SongRequestBottomSheet(
                         onSearch()
                     },
                     size = 52.dp,
-                    tint = BahiaAccent,
+                    tint = BahiaAction,
                     contentDescription = "Buscar canciones en la emisora",
                 ) {
                     if (state.isSearching) {
@@ -344,7 +345,7 @@ private fun RequestableTrackRow(
                     onRequest()
                 }
             },
-            tint = if (isRequested) Color(0xFF1A7F4B) else BahiaAccent,
+            tint = if (isRequested) Color(0xFF1A7F4B) else BahiaAction,
             horizontalPadding = 14.dp,
             minHeight = 40.dp,
             contentDescription = if (isRequested) {

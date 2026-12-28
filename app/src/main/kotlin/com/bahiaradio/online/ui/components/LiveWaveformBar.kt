@@ -86,7 +86,7 @@ fun LiveWaveformBar(
 
     val pulsePhase = if (isPlaying) {
         val infiniteTransition = rememberInfiniteTransition(label = "waveformPulse")
-        val animated by infiniteTransition.animateFloat(
+        infiniteTransition.animateFloat(
             initialValue = 0f,
             targetValue = (2.0 * Math.PI).toFloat(),
             animationSpec = infiniteRepeatable(
@@ -95,10 +95,7 @@ fun LiveWaveformBar(
             ),
             label = "pulsePhase",
         )
-        animated
-    } else {
-        0f
-    }
+    } else null
 
     Column(
         modifier = modifier
@@ -110,6 +107,8 @@ fun LiveWaveformBar(
                 .fillMaxWidth()
                 .height(42.dp),
         ) {
+            // Read frame state during drawing, without recomposing the clock labels.
+            val phase = pulsePhase?.value ?: 0f
             val count = WaveformProfile.size
             val slotWidth = size.width / count
             val barWidth = (slotWidth * 0.6f).coerceAtMost(3.dp.toPx())
@@ -121,7 +120,7 @@ fun LiveWaveformBar(
                 val fraction = i.toFloat() / (count - 1).coerceAtLeast(1)
                 val baseAmp = WaveformProfile[i]
                 val animatedAmp = if (isPlaying) {
-                    val wave = 0.16f * sin(pulsePhase + i * 0.52f)
+                    val wave = 0.16f * sin(phase + i * 0.52f)
                     (baseAmp + wave).coerceIn(0.14f, 1f)
                 } else {
                     baseAmp

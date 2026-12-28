@@ -87,18 +87,18 @@ fun NowPlayingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.ic_bahia_logo), null, Modifier.size(34.dp))
+                Icon(painterResource(R.drawable.ic_bahia_logo), null, Modifier.size(34.dp), tint = BahiaTextPrimary)
                 Spacer(Modifier.width(8.dp))
                 Text("Bahía Radio", fontFamily = BahiaFont, fontWeight = FontWeight.Bold,
                     fontSize = 22.sp, letterSpacing = (-1).sp, color = BahiaTextPrimary,
                     modifier = Modifier.weight(1f))
                 IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Tune, "Ajustes") }
                 Box {
-                    IconButton(onClick = { more = true }, modifier = Modifier.background(Color.White, CircleShape)) {
+                    IconButton(onClick = { more = true }, modifier = Modifier.background(BahiaSurface, CircleShape)) {
                         Icon(Icons.Rounded.MoreHoriz, "Más opciones")
                     }
                     DropdownMenu(expanded = more, onDismissRequest = { more = false },
-                        shape = RoundedCornerShape(24.dp), containerColor = Color.White) {
+                        shape = RoundedCornerShape(24.dp), containerColor = BahiaSurface) {
                         DropdownMenuItem(text = { Text("Vista inmersiva") }, leadingIcon = { Icon(Icons.Rounded.Fullscreen, null) },
                             onClick = { more = false; focus = true })
                         DropdownMenuItem(text = { Text("¿Qué suena?") }, leadingIcon = { Icon(Icons.Rounded.GraphicEq, null) },
@@ -119,13 +119,13 @@ fun NowPlayingScreen(
                 cover = it
                 artPrefs.edit().putInt("cover", it).apply()
             }, { focus = true }, metadata.artworkUrl, effects, uiState.isPlaying,
-                halo = Color(0xFF87B9FC).copy(alpha = haloAlpha))
+                halo = BahiaAccent.copy(alpha = haloAlpha * 0.46f))
             Spacer(Modifier.height(space))
             Row(
-                Modifier.clip(CircleShape).background(Color.White).padding(start = 12.dp),
+                Modifier.clip(CircleShape).background(BahiaSurface).padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(8.dp).background(if (metadata.isOnline) BahiaLiveRed else BahiaTextMuted, CircleShape))
+                Box(Modifier.size(8.dp).background(if (metadata.isOnline) BahiaSignal else BahiaTextMuted, CircleShape))
                 Spacer(Modifier.width(7.dp))
                 Text(if (metadata.isOnline) "En vivo" else "Sin señal", color = BahiaTextPrimary, style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.width(12.dp))
@@ -207,7 +207,7 @@ fun NowPlayingScreen(
     if (focus) {
         Dialog(onDismissRequest = { focus = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
-                val fallback = painterResource(stationCovers[cover])
+                val fallback = stationPainter(stationCovers[cover])
                 AsyncImage(metadata.artworkUrl.takeIf { cover == 3 }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                     fallback = fallback, error = fallback, placeholder = fallback)
                 Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(0.3f),

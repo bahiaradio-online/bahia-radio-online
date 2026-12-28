@@ -8,7 +8,9 @@ Aplicación oficial nativa para Android de **Bahía Radio Online** (*Siempre con
 
 ---
 
-## Características principales (`v1.5.2`)
+## Características principales (`v1.6.0`)
+
+- **Apariencia y navegación** · Tema del sistema, claro u oscuro en Ajustes → Apariencia. Las pestañas conservan los filtros y la posición de lectura. El movimiento se puede desactivar en Ajustes → Reproductor y avisos.
 
 - **Reproducción 24/7 en segundo plano y reconexión inteligente:** Funciona con la pantalla bloqueada, controles en notificación/Bluetooth y reconexión automática ante cambios de Wi-Fi o datos móviles.
 - **Respaldo automático de señal:** Conecta primero a Directo HD (`:9532/live`), con salto automático a **HLS (`.m3u8`)** y **HTTPS MP3** (`443`).

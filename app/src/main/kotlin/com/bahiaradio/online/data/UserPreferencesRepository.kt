@@ -24,6 +24,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     private object Keys {
+        val THEME = stringPreferencesKey("app_theme")
         val LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
         val AUTO_PLAY_ON_START = booleanPreferencesKey("auto_play_on_start")
         val LIVE_DJ_ALERTS_ENABLED = booleanPreferencesKey("live_dj_alerts_enabled")
@@ -45,6 +46,7 @@ class UserPreferencesRepository(private val context: Context) {
             .getOrDefault(AudioProfile.NORMAL)
 
         UserPreferences(
+            theme = AppTheme.entries.firstOrNull { it.name == prefs[Keys.THEME] } ?: AppTheme.SYSTEM,
             playerEffectsEnabled = prefs[Keys.LIQUID_GLASS_ENABLED] ?: true,
             autoPlayOnStart = prefs[Keys.AUTO_PLAY_ON_START] ?: false,
             liveDjAlertsEnabled = prefs[Keys.LIVE_DJ_ALERTS_ENABLED] ?: true,
@@ -82,6 +84,10 @@ class UserPreferencesRepository(private val context: Context) {
             runCatching { json.decodeFromString<List<ProgramReminder>>(raw) }
                 .getOrDefault(emptyList())
         }
+    }
+
+    suspend fun setTheme(theme: AppTheme) {
+        context.radioPreferencesDataStore.edit { it[Keys.THEME] = theme.name }
     }
 
     suspend fun setPlayerEffectsEnabled(enabled: Boolean) {

@@ -1,5 +1,6 @@
 package com.bahiaradio.online.ui.components
 
+import com.bahiaradio.online.ui.theme.BahiaAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -163,7 +164,7 @@ fun RadioAlarmBottomSheet(
                     onCheckedChange = null,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
-                        checkedTrackColor = BahiaAccent,
+                        checkedTrackColor = BahiaAction,
                         uncheckedThumbColor = BahiaTextSecondary,
                         uncheckedTrackColor = BahiaSurface,
                     ),
@@ -222,7 +223,7 @@ fun RadioAlarmBottomSheet(
                                 .size(40.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (isSelected) BahiaAccent else BahiaSurfaceElevated,
+                                    if (isSelected) BahiaAction else BahiaSurfaceElevated,
                                 )
                                 .border(
                                     width = 1.dp,
@@ -274,7 +275,7 @@ fun RadioAlarmBottomSheet(
                                 .weight(1f)
                                 .height(40.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(if (chosen) BahiaAccent else BahiaSurfaceElevated)
+                                .background(if (chosen) BahiaAction else BahiaSurfaceElevated)
                                 .semantics {
                                     role = Role.RadioButton
                                     selected = chosen
@@ -306,7 +307,7 @@ fun RadioAlarmBottomSheet(
                     )
                     onDismiss()
                 },
-                tint = BahiaAccent,
+                tint = BahiaAction,
                 modifier = Modifier.fillMaxWidth(),
                 contentDescription = "Guardar configuración del despertador",
             ) {

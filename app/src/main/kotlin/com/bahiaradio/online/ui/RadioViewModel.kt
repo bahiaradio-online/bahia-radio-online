@@ -1,5 +1,6 @@
 package com.bahiaradio.online.ui
 
+import com.bahiaradio.online.data.AppTheme
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -91,7 +92,6 @@ data class StationCatalogUiState(
 )
 
 data class RadioUiState(
-    val selectedTab: RadioTab = RadioTab.LIVE,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
     val isConnected: Boolean = false,
@@ -131,7 +131,9 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     private val prefsRepo = UserPreferencesRepository(application)
     private val playerController = RadioPlayerController(application, viewModelScope)
 
+    // Tab changes are independent of playback, catalog updates and modal state.
     private val selectedTab = MutableStateFlow(RadioTab.LIVE)
+    val currentTab: StateFlow<RadioTab> = selectedTab
     private val isSettingsOpen = MutableStateFlow(false)
     private val isSleepTimerOpen = MutableStateFlow(false)
     private val isRadioAlarmOpen = MutableStateFlow(false)
@@ -150,12 +152,11 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
 
     private val sheetFlagsFlow = combine(
         combine(
-            selectedTab,
             isSettingsOpen,
             isSleepTimerOpen,
             isRadioAlarmOpen,
-        ) { tab, settings, sleepOpen, alarmOpen ->
-            SheetPrimaryFlags(tab, settings, sleepOpen, alarmOpen)
+        ) { settings, sleepOpen, alarmOpen ->
+            SheetPrimaryFlags(settings, sleepOpen, alarmOpen)
         },
         combine(
             isPermissionsDialogOpen,
@@ -166,7 +167,6 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         },
     ) { primary, secondary ->
         ModalUiBundle(
-            tab = primary.tab,
             settingsOpen = primary.settingsOpen,
             sleepTimerOpen = primary.sleepTimerOpen,
             radioAlarmOpen = primary.radioAlarmOpen,
@@ -214,7 +214,6 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         extras: ExtrasUiBundle ->
 
         RadioUiState(
-            selectedTab = modals.tab,
             isPlaying = player.isPlaying,
             isBuffering = player.isBuffering || transport.isReconnecting,
             isConnected = player.isConnected,
@@ -811,6 +810,10 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         playerController.reconnect()
     }
 
+    fun setTheme(theme: AppTheme) {
+        viewModelScope.launch { prefsRepo.setTheme(theme) }
+    }
+
     fun setPlayerEffectsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             prefsRepo.setPlayerEffectsEnabled(enabled)
@@ -850,7 +853,6 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private data class SheetPrimaryFlags(
-        val tab: RadioTab,
         val settingsOpen: Boolean,
         val sleepTimerOpen: Boolean,
         val radioAlarmOpen: Boolean,
@@ -863,7 +865,6 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     private data class ModalUiBundle(
-        val tab: RadioTab,
         val settingsOpen: Boolean,
         val sleepTimerOpen: Boolean,
         val radioAlarmOpen: Boolean,

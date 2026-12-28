@@ -1,5 +1,6 @@
 package com.bahiaradio.online.ui.components
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,7 +22,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,6 +33,27 @@ import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.bahiaradio.online.R
 import kotlin.math.abs
+
+// The seven bundled WebP files are reused across tabs. Keep decoded pixels only for
+// the lifetime of this composition. Remote artwork stays in Coil's bounded cache.
+private val LocalStationImages = staticCompositionLocalOf<MutableMap<Int, ImageBitmap>?> { null }
+
+@Composable
+fun StationImages(content: @Composable () -> Unit) {
+    val images = remember { mutableMapOf<Int, ImageBitmap>() }
+    CompositionLocalProvider(LocalStationImages provides images, content = content)
+}
+
+@Composable
+internal fun stationPainter(id: Int): BitmapPainter {
+    val images = LocalStationImages.current
+    val resources = LocalResources.current
+    return remember(id, images, resources) {
+        val image = images?.getOrPut(id) { ImageBitmap.imageResource(resources, id) }
+            ?: ImageBitmap.imageResource(resources, id)
+        BitmapPainter(image)
+    }
+}
 
 val stationCovers = listOf(
     R.drawable.cover0, R.drawable.cover2, R.drawable.cover3, R.drawable.gear3, R.drawable.cover1,
@@ -47,8 +72,12 @@ fun CoverDeck(
     interactive: Boolean = true,
     halo: Color = Color(0x6687B9FC),
 ) {
-    val entry = remember { Animatable(if (motion) 0f else 1f) }
-    LaunchedEffect(Unit) { entry.animateTo(1f, tween(680, easing = FastOutSlowInEasing)) }
+    var opened by rememberSaveable { mutableStateOf(false) }
+    val entry = remember { Animatable(if (motion && !opened) 0f else 1f) }
+    LaunchedEffect(motion) {
+        opened = true
+        if (motion) entry.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) else entry.snapTo(1f)
+    }
     val shape = RoundedCornerShape(15)
     val pulse = if (playing && motion) {
         rememberInfiniteTransition(label = "Emisión").animateFloat(
@@ -104,7 +133,7 @@ fun CoverDeck(
                         clip = true
                     }.clip(shape).then(interaction),
             ) {
-                val image = painterResource(resource)
+                val image = stationPainter(resource)
                 val description = if (interactive) action else null
                 if (index == 3 && artworkUrl != null) {
                     AsyncImage(

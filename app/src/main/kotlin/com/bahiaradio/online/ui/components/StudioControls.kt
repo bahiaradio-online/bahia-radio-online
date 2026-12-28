@@ -1,5 +1,15 @@
 package com.bahiaradio.online.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -23,7 +33,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -95,7 +104,7 @@ fun PlayControl(state: RadioUiState, onPlay: () -> Unit, compact: Boolean = fals
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        val ink = if (compact) BahiaTextPrimary else Color.White
+        val ink = if (compact) BahiaInk else BahiaBackground
         AnimatedContent(state.isBuffering to active, label = "reproducción") { (waiting, playing) ->
             if (waiting) {
                 CircularProgressIndicator(Modifier.size(size * 0.42f), color = ink, strokeWidth = 3.dp)
@@ -110,16 +119,22 @@ fun PlayControl(state: RadioUiState, onPlay: () -> Unit, compact: Boolean = fals
 }
 
 @Composable
-fun RadioNavigation(uiState: RadioUiState, onSelect: (RadioTab) -> Unit, onPlay: () -> Unit, onRequest: () -> Unit) {
+fun RadioNavigation(selectedTab: RadioTab, uiState: RadioUiState, onSelect: (RadioTab) -> Unit, onPlay: () -> Unit, onRequest: () -> Unit) {
     val current = uiState.metadata.currentTrack
-    AnimatedVisibility(uiState.selectedTab != RadioTab.LIVE) {
+    val motion = uiState.preferences.playerEffectsEnabled
+    AnimatedVisibility(
+        visible = selectedTab != RadioTab.LIVE,
+        enter = if (motion) fadeIn(tween(100)) + slideInVertically(spring(0.76f, 580f)) { it / 3 }
+            else EnterTransition.None,
+        exit = if (motion) fadeOut(tween(75)) else ExitTransition.None,
+    ) {
         Row(
             Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                .background(BahiaTextPrimary).clickable { onSelect(RadioTab.LIVE) }.padding(10.dp),
+                .background(BahiaInk).clickable { onSelect(RadioTab.LIVE) }.padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val fallback = painterResource(R.drawable.cover0)
+            val fallback = stationPainter(R.drawable.cover0)
             AsyncImage(
                 uiState.metadata.artworkUrl, null,
                 Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)),
@@ -137,18 +152,23 @@ fun RadioNavigation(uiState: RadioUiState, onSelect: (RadioTab) -> Unit, onPlay:
     Row(
         Modifier.padding(horizontal = 12.dp, vertical = 10.dp).fillMaxWidth()
             .shadow(12.dp, CircleShape, spotColor = Color(0xFF7D8796))
-            .background(Color.White, CircleShape).padding(7.dp).selectableGroup(),
+            .background(BahiaSurface, CircleShape).padding(7.dp).selectableGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioTab.entries.forEach { tab ->
             if (tab == RadioTab.FAVORITES) {
                 IconButton(onClick = onRequest, modifier = Modifier.size(48.dp).background(BahiaTextPrimary, CircleShape)) {
-                    Icon(Icons.Rounded.Add, "Pedir canción", tint = Color.White)
+                    Icon(Icons.Rounded.Add, "Pedir canción", tint = BahiaBackground)
                 }
             }
-            val selected = uiState.selectedTab == tab
-            val color by animateColorAsState(if (selected) BahiaAccent else BahiaTextSecondary)
-            val bg by animateColorAsState(if (selected) BahiaSurfaceElevated else Color.Transparent)
+            val selected = selectedTab == tab
+            val bounce = animateFloatAsState(
+                targetValue = if (selected) 1.13f else 1f,
+                animationSpec = if (motion) spring(dampingRatio = 0.46f, stiffness = 780f) else snap(),
+                label = "Pestaña activa",
+            )
+            val color by animateColorAsState(if (selected) BahiaAccent else BahiaTextSecondary, if (motion) tween(95) else snap())
+            val bg by animateColorAsState(if (selected) BahiaSurfaceElevated else Color.Transparent, if (motion) tween(95) else snap())
             Column(
                 Modifier.weight(1f).clip(CircleShape).background(bg)
                     .selectable(selected, role = Role.Tab, onClick = { onSelect(tab) }).padding(vertical = 6.dp),
@@ -160,7 +180,11 @@ fun RadioNavigation(uiState: RadioUiState, onSelect: (RadioTab) -> Unit, onPlay:
                     RadioTab.FAVORITES -> Icons.Rounded.FavoriteBorder
                     RadioTab.SCHEDULE -> Icons.Rounded.CalendarMonth
                 }
-                Icon(symbol, null, Modifier.size(21.dp), tint = color)
+                Icon(symbol, null, Modifier.size(21.dp).graphicsLayer {
+                    scaleX = bounce.value
+                    scaleY = bounce.value
+                    translationY = (1f - bounce.value) * 9.dp.toPx()
+                }, tint = color)
                 Text(tab.label, color = color, style = MaterialTheme.typography.labelMedium,
                     fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -182,7 +206,7 @@ private fun RowScope.ActionCard(label: String, art: Int, onClick: () -> Unit) {
         Modifier.weight(1f).height(122.dp).clip(RoundedCornerShape(24.dp))
             .background(BahiaTextPrimary).clickable(role = Role.Button, onClick = onClick),
     ) {
-        Image(painterResource(art), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        Image(stationPainter(art), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(0.87f)))))
         Icon(Icons.Rounded.ArrowOutward, null, Modifier.padding(12.dp).size(20.dp), tint = Color.White)
         Text(label, Modifier.align(Alignment.BottomStart).padding(13.dp),
@@ -202,7 +226,7 @@ fun <T> ChoiceMenu(
 ) {
     DropdownMenu(
         expanded, dismiss, modifier = Modifier.width(284.dp),
-        shape = RoundedCornerShape(24.dp), containerColor = Color.White,
+        shape = RoundedCornerShape(24.dp), containerColor = BahiaSurface,
     ) {
         options.forEach { item ->
             DropdownMenuItem(

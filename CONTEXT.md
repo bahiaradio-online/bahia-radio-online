@@ -10,7 +10,7 @@ Documento de contexto técnico, visual y de producto para continuar el desarroll
 - **Application ID / Namespace:** `com.bahiaradio.online`
 - **Repositorio público:** `https://github.com/bahiaradio-online/bahia-radio-online`
 - **Enlace inteligente / GitHub Pages:** `https://bahiaradio-online.github.io/envivo` (verificación raíz en `bahiaradio-online/bahiaradio-online.github.io/.well-known/assetlinks.json`)
-- **Versión actual:** `v1.5.1` (`versionCode = 8`, Release firmado vía GitHub Actions en GitHub Releases)
+- **Versión actual:** `v1.6.0` (`versionCode = 10`, Release firmado vía GitHub Actions en GitHub Releases)
 - **Plan de evolución:** ver `ROADMAP.md`
 - **Convención de commits:** escribir **siempre los mensajes de commit en español**.
 - **Público objetivo y criterio de UI:**

@@ -1,5 +1,7 @@
 package com.bahiaradio.online.ui.screens
 
+import com.bahiaradio.online.ui.theme.BahiaSurface
+import com.bahiaradio.online.ui.theme.BahiaAction
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -112,8 +114,8 @@ fun StationHistoryScreen(
     modifier: Modifier = Modifier,
 ) {
     val currentTitleNormalized = uiState.metadata.currentTrack?.title?.lowercase().orEmpty()
-    val favoriteKeys = uiState.favorites.mapTo(HashSet()) { it.key }
-    val reminderIds = uiState.programReminders.mapTo(HashSet()) { it.slotId }
+    val favoriteKeys = remember(uiState.favorites) { uiState.favorites.mapTo(HashSet()) { it.key } }
+    val reminderIds = remember(uiState.programReminders) { uiState.programReminders.mapTo(HashSet()) { it.slotId } }
     var recentFilter by rememberSaveable { mutableStateOf("") }
     var favoritesFilter by rememberSaveable { mutableStateOf("") }
 
@@ -125,6 +127,13 @@ fun StationHistoryScreen(
             uiState.favorites.filter {
                 it.title.lowercase().contains(q) || it.artist.lowercase().contains(q)
             }
+        }
+    }
+
+    val recentTracks = remember(uiState.catalog.history, recentFilter) {
+        val query = recentFilter.trim()
+        if (query.isEmpty()) uiState.catalog.history else uiState.catalog.history.filter {
+            it.title.contains(query, true) || it.artist.contains(query, true)
         }
     }
 
@@ -170,9 +179,7 @@ fun StationHistoryScreen(
                 RadioTab.LIVE -> Unit
                 RadioTab.STATION -> {
                     val catalog = uiState.catalog.history
-                    val history = catalog.filter {
-                        it.title.contains(recentFilter.trim(), true) || it.artist.contains(recentFilter.trim(), true)
-                    }
+                    val history = recentTracks
                     if (catalog.isNotEmpty()) {
                         item {
                             OutlinedTextField(
@@ -186,7 +193,7 @@ fun StationHistoryScreen(
                                 },
                                 shape = RoundedCornerShape(24.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedContainerColor = Color.White, unfocusedBorderColor = Color.Transparent,
+                                    unfocusedContainerColor = BahiaSurface, unfocusedBorderColor = Color.Transparent,
                                 ),
                             )
                         }
@@ -481,7 +488,7 @@ private fun RetryStateCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White)
+            .background(BahiaSurface)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -494,7 +501,7 @@ private fun RetryStateCard(
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(BahiaAccent)
+                .background(BahiaAction)
                 .clickable(onClick = onRetry)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -528,7 +535,7 @@ private fun ScheduleDayCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(
-                if (isToday) BahiaSurfaceElevated else Color.White,
+                if (isToday) BahiaSurfaceElevated else BahiaSurface,
             )
             .border(
                 width = 1.dp,
@@ -783,7 +790,7 @@ private fun HistoryTrackRow(
                 } else {
                     "Guardar ${track.title} en favoritas"
                 },
-                tint = if (isFavorite) Color(0xFFDA321B) else BahiaTextMuted,
+                tint = if (isFavorite) BahiaAccent else BahiaTextMuted,
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -801,7 +808,7 @@ private fun FavoriteTrackRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White)
+            .background(BahiaSurface)
             .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -833,7 +840,7 @@ private fun FavoriteTrackRow(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(BahiaAccent)
+                .background(BahiaAction)
                 .semantics {
                     role = Role.Button
                     contentDescription = "Buscar y pedir ${favorite.title} en la emisora"
